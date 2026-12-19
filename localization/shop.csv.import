@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dti201mu1nv0s"
+
+[deps]
+
+files=["res://localization/shop.en.translation", "res://localization/shop.ru.translation"]
+
+source_file="res://localization/shop.csv"
+dest_files=["res://localization/shop.en.translation", "res://localization/shop.ru.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

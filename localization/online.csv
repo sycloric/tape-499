@@ -1,0 +1,59 @@
+keys,en,ru
+MENU_ONLINE,Online,Онлайн
+NET_TITLE,Online co-op,Онлайн-кооператив
+NET_INTRO,"Play together over Radmin VPN or any shared local network. Everyone joins one Radmin network, the host creates a room, friends connect to the host's IP and port.","Играйте вместе через Radmin VPN или любую общую локальную сеть. Все заходят в одну сеть Radmin, хост создаёт комнату, друзья подключаются к его IP и порту."
+NET_NICK,Nickname,Ник
+NET_NICK_PLACEHOLDER,Your name,Твоё имя
+NET_HOST_SECTION,Create a room,Создать комнату
+NET_PORT,UDP port,Порт UDP
+NET_CREATE,Create room,Создать комнату
+NET_YOUR_IP_FMT,Your Radmin VPN IP: %s. Give it to friends together with the port.,Твой IP в Radmin VPN: %s. Дай его друзьям вместе с портом.
+NET_NO_RADMIN,"Radmin VPN address (26.x.x.x) not found. Turn on Radmin VPN and join your network, or use a local network address.",Адрес Radmin VPN (26.x.x.x) не найден. Включи Radmin VPN и зайди в свою сеть или используй адрес локальной сети.
+NET_OTHER_IPS_FMT,Other addresses of this PC: %s,Другие адреса этого ПК: %s
+NET_JOIN_SECTION,Join a friend,Подключиться к другу
+NET_JOIN,Connect,Подключиться
+NET_FIREWALL_HINT,"Friends cannot connect? On the host PC allow TAPE 499 in Windows Firewall (private and public networks), or copy the command below and paste it into Command Prompt run as administrator. Everyone needs the same game build.",Друзья не могут подключиться? На ПК хоста разреши TAPE 499 в брандмауэре Windows (частные и общественные сети) или скопируй команду ниже и вставь её в командную строку от имени администратора. У всех должна быть одна сборка игры.
+NET_COPY_FIREWALL,Copy firewall command,Команда для брандмауэра
+NET_COPIED_FIREWALL,Copied. Paste it into Command Prompt run as administrator on the host PC.,"Скопировано. Вставь в командную строку, запущенную от имени администратора, на ПК хоста."
+NET_ERR_NICK,Enter a nickname.,Введи ник.
+NET_ERR_PORT_RANGE,The port must be a number from 1024 to 65535.,Порт — число от 1024 до 65535.
+NET_ERR_HOST_FMT,"Cannot open port %d: it is busy or blocked. Try another one, for example 7778.","Не получилось открыть порт %d: он занят или закрыт. Попробуй другой, например 7778."
+NET_ERR_BAD_IP,That is not an IP address. Example: 26.123.45.67,Это не IP-адрес. Пример: 26.123.45.67
+NET_ERR_CLIENT,Could not start the connection.,Не получилось начать подключение.
+NET_CONNECTING_FMT,Connecting to %s…,Подключаюсь к %s…
+NET_HANDSHAKE,"Connected, checking the game version…","Связь есть, сверяю версию игры…"
+NET_ERR_CONNECT_FMT,"No answer from %s. Check the IP and port, that the host created the room, that you are in the same Radmin network, and the host's firewall.","%s не отвечает. Проверь IP и порт, что хост создал комнату, что вы в одной сети Radmin, и брандмауэр у хоста."
+NET_ERR_TIMEOUT_FMT,"No answer from %s in 10 seconds. Check the IP and port, that the host created the room, that you are in the same Radmin network, and the host's firewall.","%s не ответил за 10 секунд. Проверь IP и порт, что хост создал комнату, что вы в одной сети Radmin, и брандмауэр у хоста."
+NET_HOST_LEFT,The host closed the room.,Хост закрыл комнату.
+NET_REJECT_VERSION,The host has a different game build. Everyone needs the same version.,У хоста другая сборка игры. Нужна одна и та же версия у всех.
+NET_REJECT_FULL,The room is full (4 players).,Комната заполнена (4 игрока).
+NET_REJECT_IN_GAME,The run has already started. Wait until the team returns to the lobby.,"Забег уже идёт. Подожди, пока команда вернётся в лобби."
+NET_REJECT_OTHER,The host refused the connection.,Хост не пустил в комнату.
+NET_LOBBY,Room,Комната
+NET_ADDR_FMT,Address for friends: %s,Адрес для друзей: %s
+NET_ADDR_HINT,Friends enter this IP and port in «Join a friend». Start whenever everyone is here.,"Друзья вводят этот IP и порт в «Подключиться к другу». Начинай, когда все на месте."
+NET_HOST_ADDR_FMT,Host: %s,Хост: %s
+NET_COPY,Copy,Копировать
+NET_COPIED,Address copied.,Адрес скопирован.
+NET_PLAYERS_FMT,Players %d / %d,Игроки %d / %d
+NET_HOST_TAG,(host),(хост)
+NET_PING_FMT,ping %d ms,пинг %d мс
+NET_CONTINUE_FMT,Continue the co-op save from door %03d,Продолжить сохранение кооператива с двери %03d
+NET_START,Start the run,Начать забег
+NET_START_HINT,You can start alone too. Nobody can join after the start.,Можно начать и одному. После старта новые игроки не войдут.
+NET_WAIT_HOST,Waiting for the host to start the run…,"Ждём, когда хост начнёт забег…"
+NET_LEAVE,Leave the room,Покинуть комнату
+NET_HUD_TEAM,Team,Команда
+NET_HUD_YOU,(you),(ты)
+NET_HUD_DEAD,dead,мёртв
+NET_HUD_HIDDEN,in wardrobe,в шкафу
+NET_WAIT_TEAM_FMT,Waiting for the team: %s,Ждём напарников: %s
+NET_SPECTATE_FMT,You are dead · watching %s,Ты мёртв · смотришь за: %s
+NET_SPECTATE_HINT,LMB / RMB: another teammate,ЛКМ / ПКМ: другой напарник
+NET_REVIVE_AT_FMT,"back in Otto's shop, door %03d","вернёшься в лавке Отто, дверь %03d"
+NET_REVIVED,Otto pulled you back. Stay close to the team.,Отто вытащил тебя обратно. Держись команды.
+NET_DIED_FMT,%s is dead,%s погиб
+NET_LEFT_FMT,%s left the game,%s вышел из игры
+NET_DESYNC_FMT,Room %d differs from the host: different game builds?,Комната %d отличается от хоста: разные сборки игры?
+NET_TO_LOBBY,Back to the room,Вернуться в комнату
+NET_WIPE_SUB,The whole team is dead. The co-op run starts again from door 000.,Погибла вся команда. Кооп-забег начнётся заново с двери 000.

@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/vhs.gdshader" id="1_r1t6u"]
+
+[resource]
+shader = ExtResource("1_r1t6u")
+shader_parameter/effect_strength = null
+shader_parameter/tape_resolution = null
+shader_parameter/stress = null
+shader_parameter/curvature = null
+shader_parameter/wobble = null
+shader_parameter/line_jitter = null
+shader_parameter/chroma_shift = null
+shader_parameter/color_bleed = null
+shader_parameter/saturation = null
+shader_parameter/contrast = null
+shader_parameter/black_lift = null
+shader_parameter/tint = null
+shader_parameter/grain = null
+shader_parameter/scanlines = null
+shader_parameter/tracking_amount = null
+shader_parameter/tracking_speed = null
+shader_parameter/head_switch_height = null
+shader_parameter/dropouts = null
+shader_parameter/vignette = null

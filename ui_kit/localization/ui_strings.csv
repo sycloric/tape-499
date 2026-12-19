@@ -1,0 +1,128 @@
+keys,en,ru
+UI_GAME_TITLE,TAPE 499,ПЛЁНКА 499
+UI_TAGLINE,found footage · 500 doors · one way out,найденная запись · 500 дверей · один выход
+UI_PRESS_ANY,press any key,нажми любую клавишу
+UI_LOADING,TRACKING…,ТРЕКИНГ…
+UI_REWIND,REWIND,ПЕРЕМОТКА
+UI_PLAY,PLAY,ВОСПР.
+UI_STOP,STOP,СТОП
+UI_SIGNAL_LOST,SIGNAL LOST,СИГНАЛ ПОТЕРЯН
+UI_EJECT,Eject to menu,Извлечь в меню
+UI_REWIND_RETRY,Rewind to the start,Перемотать в начало
+UI_DOOR_REACHED,DOOR REACHED,ДОШЁЛ ДО ДВЕРИ
+UI_DEATHS,TAPES LOST,ПОТЕРЯНО ПЛЁНОК
+UI_SURVIVE_TIP,HOW TO SURVIVE,КАК ВЫЖИТЬ
+UI_INVENTORY,Inventory,Инвентарь
+UI_BAG,BAG,СУМКА
+UI_EMPTY_SLOT,empty,пусто
+UI_COINS,COINS,МОНЕТЫ
+UI_HEALTH,HEALTH,ЗДОРОВЬЕ
+UI_STAMINA,STAMINA,ВЫНОСЛИВОСТЬ
+UI_ZONE,ZONE,ЗОНА
+UI_SHOP,Night shop,Ночной магазин
+UI_SHOP_PICK_ONE,pick one item — the rest disappear,возьми одну вещь — остальные исчезнут
+UI_BUY,Buy,Купить
+UI_PRICE,PRICE,ЦЕНА
+UI_LEAVE,Leave,Уйти
+UI_NOTE,Note,Записка
+UI_NOTE_CLOSE,close,закрыть
+UI_PAGE,PAGE,СТР.
+UI_CLOSE,Close,Закрыть
+UI_USE,Use,Применить
+UI_SELECT,Select,Выбрать
+UI_CHARGE,CHARGE,ЗАРЯД
+UI_USES,USES,ПОПЫТКИ
+UI_COUNT,COUNT,КОЛ-ВО
+UI_VERSION_FMT,RINOX STUDIO · beta %s,RINOX STUDIO · бета %s
+UI_CH_MENU,MAIN MENU,ГЛАВНОЕ МЕНЮ
+UI_CH_PAUSE,PAUSED,ПАУЗА
+UI_BETA,BETA TEST,БЕТА-ТЕСТ
+UI_MM_CUSTOM,Custom,Своё
+UI_MM_GRP_QUALITY,Picture quality,Качество картинки
+UI_MM_GRP_RENDER,Rendering,Рендер
+UI_MM_GRP_SCREEN,Screen,Экран
+UI_MM_GRP_TAPE,Tape effect,Эффект плёнки
+UI_MM_GRP_MIX,Mixer,Микшер
+UI_MM_GRP_MOUSE,Mouse and camera,Мышь и камера
+UI_MM_GRP_KEYS,Keys,Клавиши
+UI_MM_GRP_LANG,Language,Язык
+UI_MM_GRP_RECORD,Tape record,Запись плёнки
+UI_MM_CHECKPOINT,Checkpoint,Точка сохранения
+UI_MM_BEST,Best door,Лучшая дверь
+UI_MM_BUILD,Build,Сборка
+UI_MM_TABS,Tabs,Вкладки
+UI_MM_END,End of tape,Конец плёнки
+UI_MM_DOOR_FMT,DOOR %03d,ДВЕРЬ %03d
+UI_MM_KEY_LMB,LMB,ЛКМ
+HUD_OBJECTIVE,OBJECTIVE,ЗАДАЧА
+HUD_WARNING,WARNING,ОПАСНО
+HUD_CONTROLS,CONTROLS,УПРАВЛЕНИЕ
+HUD_KEY_LMB,LMB,ЛКМ
+HUD_KEY_SPACE,Space,Пробел
+HUD_KEY_WHEEL,Wheel,Колесо
+HUD_HELP_MOVE,move,ходьба
+HUD_HELP_RUN,run,бег
+HUD_HELP_USE,interact,действие
+HUD_HELP_LIGHT,flashlight,фонарик
+HUD_HELP_ITEMS,pick item,выбрать вещь
+HUD_HELP_USE_ITEM,use item,применить вещь
+HUD_PICK_SET,set the pin,поднять штифт
+HUD_PICK_BACK,back off,отступить
+HUD_PICK_PIN_FMT,PIN %d / %d,ШТИФТ %d / %d
+UI_CAUSE_OF_STOP,CAUSE OF STOP,ПРИЧИНА ОСТАНОВКИ
+UI_CONTINUE_FROM,CONTINUE FROM DOOR,ПРОДОЛЖИШЬ С ДВЕРИ
+UI_DEATH_PLACE_FMT,DOOR %03d · ZONE %d,ДВЕРЬ %03d · ЗОНА %d
+UI_REC_INTERRUPTED,RECORDING INTERRUPTED,ЗАПИСЬ ПРЕРВАНА
+UI_TIP_UNKNOWN,Unknown signal. Remember where it came from and what it did — the next tape is yours.,"Неизвестный сигнал. Запомни, откуда оно пришло и что делало, — следующая плёнка твоя."
+UI_TIP,TIP,СОВЕТ
+UI_DOOR,DOOR,ДВЕРЬ
+UI_THE_END,THE END,КОНЕЦ ПЛЁНКИ
+UI_END_OF_TAPE,END OF TAPE,КОНЕЦ ПЛЁНКИ
+UI_TAPE_REPORT,TAPE REPORT,ОТЧЁТ ПО ПЛЁНКЕ
+UI_DOORS_PASSED,DOORS PASSED,ПРОЙДЕНО ДВЕРЕЙ
+UI_TIME_ON_TAPE,TIME ON TAPE,ВРЕМЯ ЗАПИСИ
+UI_BEST_DOOR,BEST DOOR,ЛУЧШАЯ ДВЕРЬ
+UI_HOLD_FF,hold SPACE or LMB — fast-forward,зажми ПРОБЕЛ или ЛКМ — перемотка
+UI_CREDITS_UI_FONTS,"Interface fonts: IBM Plex Mono, Caveat (SIL OFL)","Шрифты интерфейса: IBM Plex Mono, Caveat (SIL OFL)"
+UI_TAPE_CHECK,TAPE CHECK,ПРОВЕРКА ПЛЁНКИ
+UI_SHOP_NO_MONEY,not enough coins,не хватает монет
+UI_SHOP_BAG_FULL,no room in the bag,в сумке нет места
+UI_SHOP_SOLD_OUT,sold out,распродано
+UI_SHOP_BOUGHT,Bought,Куплено
+UI_SHOP_GONE,gone,пропало
+UI_UPGRADE,UPGRADE,УЛУЧШЕНИЕ
+UI_LIGHT,LIGHT,СВЕТ
+UI_CASE_FILE,CASE FILE,ДЕЛО
+UI_CASE_EVIDENCE,evidence log · found on the subject,опись вещей · найдено при себе
+UI_INV_FLASHLIGHT_DESC,Always with you. Batteries put the charge back.,Всегда при тебе. Батарейки возвращают заряд.
+UI_INV_EMPTY_DESC,Nothing here yet. Drawers and the night shop hide useful things.,Пока пусто. Полезное прячут ящики и ночной магазин.
+UI_PAGES,pages,страницы
+UI_NOTE1_TITLE,To whoever finds the camera,"Тому, кто найдёт камеру"
+UI_NOTE1_P1,"If you're reading this, the tape is still rolling. Don't stop it. The doors only count up while it records.","Если ты это читаешь — плёнка ещё крутится. Не выключай её. Двери считаются, только пока идёт запись."
+UI_NOTE1_P2,"Behind door 37 a light was on. I knocked. Something knocked back — slower, and from lower down.",За дверью 37 горел свет. Я постучал. Мне постучали в ответ — медленнее и откуда-то снизу.
+UI_NOTE1_P3,"Never buy twice at the night shop. Nobody stands behind the counter, but the counter remembers faces.","Никогда не покупай дважды в ночном магазине. За прилавком никого нет, но прилавок помнит лица."
+UI_NOTE2_TITLE,"Shift log, 3:12 AM","Журнал смены, 3:12"
+UI_NOTE2_P1,"The lights died at 3:12 and the hum stopped with them. When the hum stops, hide and count to ten.","Свет погас в 3:12, и гул затих вместе с ним. Когда гул затихает — спрячься и считай до десяти."
+UI_NOTE2_P2,"I counted to eleven. Someone in the wardrobe was counting with me, one number behind.",Я досчитал до одиннадцати. Кто-то в шкафу считал вместе со мной — на одно число позже.
+SAFETY_TITLE,Warning,Внимание
+SAFETY_READ,Please read before playing,Прочтите перед игрой
+SAFETY_CONTENT_HEAD,Content warning,О содержании игры
+SAFETY_CONTENT_BODY,"This game is psychological horror. It contains sudden jumpscares, loud sounds, disturbing images and flashing lights. It is a work of fiction: all characters, places and events are invented, and any resemblance to real people, places or events is purely coincidental. Headphones are recommended. Take regular breaks.","Это психологический хоррор. В игре есть внезапные скримеры, громкие звуки, тревожные изображения и мигающий свет. Игра — художественный вымысел: все персонажи, места и события придуманы, любые совпадения с реальными людьми, местами или событиями случайны. Рекомендуем играть в наушниках и регулярно делать перерывы."
+SAFETY_SEIZURE_HEAD,Photosensitive seizure warning,Светочувствительная эпилепсия
+SAFETY_SEIZURE_P1,"A very small percentage of people may experience a seizure when exposed to certain visual images, including flashing lights or light patterns that may appear in video games. Even people with no history of seizures or epilepsy may have an undiagnosed condition. If you or anyone in your family has an epileptic condition, consult a doctor before playing.","У небольшого числа людей могут возникать эпилептические приступы под воздействием некоторых изображений, в том числе мигающего света или световых узоров, которые встречаются в видеоиграх. Это может случиться даже с теми, у кого раньше не было приступов или эпилепсии. Если у вас или у кого-то из ваших родственников есть эпилепсия, перед игрой посоветуйтесь с врачом."
+SAFETY_SEIZURE_P2,"Stop playing immediately and consult a doctor if you experience dizziness, altered vision, eye or muscle twitching, loss of awareness, disorientation, any involuntary movement or convulsions.","Немедленно прекратите игру и обратитесь к врачу, если появились головокружение, нарушение зрения, подёргивание глаз или мышц, потеря сознания, дезориентация, любые непроизвольные движения или судороги."
+SAFETY_SEIZURE_P3,"Play in a well-lit room, sit at a comfortable distance from the screen, and rest for 10 to 15 minutes every hour. Do not play when you are tired.","Играйте в хорошо освещённой комнате, сидите на удобном расстоянии от экрана и каждый час делайте перерыв от 10 до 15 минут. Не играйте, если вы устали."
+SAFETY_REDUCE,Reduce flashing (recommended for photosensitive players),Уменьшить мигание (рекомендуется при светочувствительности)
+SAFETY_REDUCE_HINT,Lights dim smoothly instead of flickering. You can change this later in Settings › Game.,Свет плавно тускнеет вместо мерцания. Изменить можно позже: Настройки › Игра.
+SAFETY_CONTINUE,Continue,Продолжить
+SAFETY_WAIT,Please read the warning,"Пожалуйста, прочтите предупреждение"
+SAFETY_ANY_KEY,Press any key to continue,"Нажмите любую клавишу, чтобы продолжить"
+SET_GRP_ACCESS,Accessibility,Доступность
+SET_REDUCE_FLASHING,Reduce flashing,Уменьшить мигание
+SET_REDUCE_FLASHING_HINT,"For photosensitive players: no strobes or glitches, lights dim smoothly.","При светочувствительности: без стробоскопа и помех, свет гаснет плавно."
+UI_SET_FRAME,Frame,Кадр
+UI_FRAME_43,4:3 · tape (original),4:3 · плёнка (оригинал)
+UI_FRAME_169,16:9 · widescreen,16:9 · широкий экран
+UI_SET_RES,Picture resolution,Разрешение картинки
+UI_SET_FIT,Fit screen,По экрану
+UI_SET_SCREEN_FMT,Monitor %s · full screen: %s,Монитор %s · во весь экран: %s

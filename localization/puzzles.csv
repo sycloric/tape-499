@@ -1,0 +1,116 @@
+keys,en,ru
+PZ_TITLE,Puzzle,Головоломка
+PZ_LEAVE,Esc or right mouse button: step back,Esc или правая кнопка мыши: отойти
+PZ_UNLOCKED,UNLOCKED,ОТКРЫТО
+PZ_MEMO,Notes,Заметки
+PZ_RESET,Reset,Сброс
+PZ_TEST,Test,Проверка
+PZ_SET,Set,Ввод
+PZ_OPEN,Open,Открыть
+PZ_INJECT,Inject,Ввести
+PZ_ML_FMT,%d ml,%d мл
+PZ_KEYPAD_TITLE,Code lock,Кодовый замок
+PZ_KEYPAD_HINT,Type the code with the mouse or number keys. The digits are on sticky notes around this room: each note shows one digit in its place.,Набери код мышью или цифрами на клавиатуре. Цифры на стикерах в этой комнате: на каждом одна цифра на своём месте.
+PZ_KEYPAD_LABEL,STAFF ONLY,ТОЛЬКО ДЛЯ ПЕРСОНАЛА
+PZ_WRONG_CODE,Wrong code,Неверный код
+PZ_CODE_SHORT,The code is not complete,Код набран не до конца
+PZ_LIGHTS_TITLE,Light panel,Щит освещения
+PZ_LIGHTS_HINT,"Each switch flips its own lamp and the lamps next to it (above, below, left, right). Turn all lamps on. Keys 1-9 for a 3x3 panel, R to reset.","Каждый тумблер переключает свою лампу и соседние (сверху, снизу, слева, справа). Зажги все лампы. Клавиши 1-9 для щита 3×3, R сбрасывает."
+PZ_LIGHTS_LABEL,FLOOR LIGHTING,ОСВЕЩЕНИЕ ЭТАЖА
+PZ_LIGHTS_COUNT_FMT,Lamps on: %d of %d · moves: %d,Горит ламп: %d из %d · ходов: %d
+PZ_WIRES_TITLE,Junction box,Распределительная коробка
+PZ_WIRES_HINT,"Click a wire on the left, then a terminal on the right. The wiring diagram hangs somewhere in this room. When all wires are in, press Test. A wrong wire gives you a shock.","Нажми на провод слева, потом на клемму справа. Схема подключения висит где-то в этой комнате. Когда все провода на месте, жми «Проверка». Неверный провод бьёт током."
+PZ_WIRES_LABEL,DANGER · HIGH VOLTAGE,ОПАСНО · ВЫСОКОЕ НАПРЯЖЕНИЕ
+PZ_WIRES_NOT_ALL,Connect every wire first,Сначала подключи все провода
+PZ_WIRES_WRONG_FMT,Wrong wires: %d,Неверных проводов: %d
+PZ_COL_RED,Red,Красный
+PZ_COL_BLUE,Blue,Синий
+PZ_COL_YELLOW,Yellow,Жёлтый
+PZ_COL_GREEN,Green,Зелёный
+PZ_COL_WHITE,White,Белый
+PZ_COL_PURPLE,Purple,Фиолетовый
+PZ_VALVES_TITLE,Pressure valves,Вентили давления
+PZ_VALVES_HINT,"Each valve feeds the pipes it is connected to (x2 means double). Put every needle in the green zone and hold it there. Buttons, mouse wheel over a valve, or Q/A, W/S, E/D.","Каждый вентиль даёт давление в трубы, к которым подключён (×2 значит вдвое). Поставь все стрелки в зелёную зону. Кнопки, колесо мыши над вентилем или Q/A, W/S, E/D."
+PZ_VALVES_PIPE_FMT,Pipe %d,Труба %d
+PZ_SAFE_TITLE,Hotel safe,Сейф отеля
+PZ_SAFE_HINT,"Turn the dial (A/D, arrows, mouse wheel) and press Space or Set on each of the three numbers from the note in this room.","Крути диск (A/D, стрелки, колесо мыши) и жми Пробел или «Ввод» на каждом из трёх чисел с записки в этой комнате."
+PZ_SAFE_HINT_LISTEN,The note is torn and the last number is missing. Turn the dial slowly and listen: on the right number the click is heavier and the dial jolts.,"Записка порвана, последнего числа нет. Крути диск медленно и слушай: на нужном делении щелчок тяжелее, а диск вздрагивает."
+PZ_SAFE_LABEL,ROOM SAFE · GUESTS ONLY,СЕЙФ НОМЕРА · ТОЛЬКО ДЛЯ ГОСТЕЙ
+PZ_SAFE_WRONG,The handle does not move,Ручка не поворачивается
+PZ_BELLS_TITLE,Front desk bells,Звонки портье
+PZ_BELLS_HINT,"Listen to the bells ring, then ring them in the same order (click or keys 1-4). Each round is longer.","Послушай, в каком порядке звенят звонки, и повтори (мышью или клавишами 1-4). Каждый раунд длиннее."
+PZ_BELLS_LABEL,RECEPTION,РЕГИСТРАТУРА
+PZ_BELLS_WRONG,Wrong bell. Listen again,Не тот звонок. Слушай ещё раз
+PZ_BELLS_ROUND_FMT,Round %d,Раунд %d
+PZ_BELLS_LISTEN,Listen...,Слушай...
+PZ_BELLS_REPEAT_FMT,Your turn: %d of %d,Твоя очередь: %d из %d
+PZ_PULSE_TITLE,Heart monitor,Кардиомонитор
+PZ_PULSE_HINT,"The door opens in time with the pulse. Press Space, E or the left mouse button when a heartbeat peak is inside the green frame. A miss or a skipped beat costs one hit.","Дверь открывается в такт пульсу. Жми Пробел, E или левую кнопку мыши, когда пик пульса в зелёной рамке. Промах или пропущенный удар отнимает одно попадание."
+PZ_PULSE_MISS,Missed,Мимо
+PZ_PULSE_LATE,Too late,Не успел
+PZ_PULSE_LABEL,LOCK SYNC · PATIENT VITALS,СИНХРОНИЗАЦИЯ ЗАМКА · ПОКАЗАТЕЛИ
+PZ_PULSE_KEYS,Space · E · left mouse button,Пробел · E · левая кнопка мыши
+PZ_DOSAGE_TITLE,Medicine cabinet,Шкаф с лекарствами
+PZ_DOSAGE_HINT,"Find the treatment chart in this room. Set the dose of each drug for the patient on the cabinet tag and press Inject. Buttons, mouse wheel, or Q/A, W/S, E/D.","Найди в комнате лист назначений. Набери дозу каждого лекарства для пациента с бирки на шкафу и нажми «Ввести». Кнопки, колесо мыши или Q/A, W/S, E/D."
+PZ_DOSAGE_PATIENT_FMT,Patient %s,Пациент %s
+PZ_DOSAGE_WRONG,Wrong dose. The lock stays shut,Неверная доза. Замок не открылся
+PZ_DRUG_0,Calmex,Калмекс
+PZ_DRUG_1,Noctiva,Ноктива
+PZ_DRUG_2,Veralin,Вералин
+PZ_DRUG_3,Sedoral,Седорал
+PZ_DRUG_4,Lumiphen,Люмифен
+PZ_RUNES_TITLE,Stone rings,Каменные кольца
+PZ_RUNES_HINT,"Turn the rings so that the signs from the painting on the wall stand under the red mark, from the outer ring (1) to the inner one. Click the left or right half of a ring.","Поверни кольца так, чтобы под красной меткой встали знаки с росписи на стене, от внешнего кольца (1) к внутреннему. Нажимай на левую или правую половину кольца."
+PZ_RUNES_HINT_LINKED,"The rings are linked: turning a ring also turns the next inner ring the other way. Match the signs from the painting, from the outer ring (1) inward.","Кольца сцеплены: поворот кольца тянет следующее внутреннее в обратную сторону. Подбери знаки с росписи, от внешнего кольца (1) внутрь."
+PZ_RUNES_KEYS,W/S pick a ring · A/D turn it,W/S выбрать кольцо · A/D повернуть
+PZ_PIPES_TITLE,Water pipes,Трубы
+PZ_PIPES_HINT,"Turn pipe pieces (left click, or mouse wheel both ways) so the water runs from the valve on the left to the drain on the right.","Поворачивай куски труб (левая кнопка мыши или колесо в обе стороны), чтобы вода дошла от вентиля слева до слива справа."
+PZ_PIPES_IN,valve,вентиль
+PZ_PIPES_OUT,drain,слив
+PZ_COMBO_TITLE,Combination lock,Кодовый замок
+PZ_COMBO_HINT,"Spin the three wheels (arrows, mouse wheel, W/S, or type digits) and press Open. Someone scratched the code into a wall nearby.","Крути три колёсика (стрелки, колесо мыши, W/S или цифры) и жми «Открыть». Кто-то нацарапал код на стене поблизости."
+PZ_COMBO_WRONG,It won't open,Не открывается
+PZ_NOTE_TITLE,Note,Записка
+PZ_NOTE_CLOSE,"E, click or Esc: put it back","E, клик или Esc: отойти"
+PZ_MEMO_CODE_FMT,Code: %s,Код: %s
+PZ_MEMO_SAFE_FMT,Safe: %s,Сейф: %s
+PZ_MEMO_CHEST_FMT,Chest: %s,Сундук: %s
+CLUE_STICKY_SUB,door code,код двери
+CLUE_SCHEMATIC_TITLE,WIRING DIAGRAM,СХЕМА ПОДКЛЮЧЕНИЯ
+CLUE_CHART_TITLE,TREATMENT CHART,ЛИСТ НАЗНАЧЕНИЙ
+CLUE_CHART_PATIENT,Patient,Пациент
+CLUE_MURAL_TEXT,IT LOOKS BACK,ОНО СМОТРИТ В ОТВЕТ
+CLUE_HOTEL_NAME,HOTEL VESPERA,ОТЕЛЬ ВЕСПЕРА
+CLUE_RECEIPT_ROOM_FMT,Room %d · late checkout,Номер %d · поздний выезд
+CLUE_RECEIPT_LINE1,Minibar ........ 4.20,Мини-бар ....... 4.20
+CLUE_RECEIPT_LINE2,Laundry ........ 9.00,Прачечная ...... 9.00
+CLUE_RECEIPT_SAFE_FMT,SAFE: %s,СЕЙФ: %s
+CLUE_RECEIPT_TORN,(the rest is torn off),(дальше оторвано)
+CLUE_RECEIPT_THANKS,Thank you for staying,"Спасибо, что остались"
+ACT_READ_NOTE,Read,Прочитать
+ACT_PZ_KEYPAD,Enter the code,Ввести код
+ACT_PZ_LIGHTS,Open the light panel,Открыть щит освещения
+ACT_PZ_WIRES,Open the junction box,Открыть распределительную коробку
+ACT_PZ_VALVES,Turn the valves,Крутить вентили
+ACT_PZ_SAFE,Open the safe,Открыть сейф
+ACT_PZ_BELLS,Ring the bells,Позвонить в звонки
+ACT_PZ_PULSE,Use the heart monitor,Включить кардиомонитор
+ACT_PZ_DOSAGE,Open the medicine cabinet,Открыть шкаф с лекарствами
+ACT_PZ_RUNES,Turn the stone rings,Повернуть каменные кольца
+ACT_PZ_PIPES,Fix the pipes,Починить трубы
+ACT_LOCKED_PUZZLE,Locked. Something in this room opens it,Заперто. Что-то в этой комнате открывает дверь
+ACT_OPEN_CHEST,Open the chest,Открыть сундук
+ACT_CHEST_LOCKED,Locked chest: you need a lockpick,Сундук заперт: нужна отмычка
+ACT_CHEST_COMBO,Try the combination lock,Подобрать код замка
+TOAST_SHOCK,Electric shock!,Удар током!
+OBJ_PZ_KEYPAD,Find the code on the notes and open the lock.,Найди цифры кода на стикерах и открой замок.
+OBJ_PZ_LIGHTS,Turn on every lamp on the light panel.,Зажги все лампы на щите освещения.
+OBJ_PZ_WIRES,Find the diagram and wire the junction box.,Найди схему и подключи провода в коробке.
+OBJ_PZ_VALVES,Balance the pressure with the valves.,Выровняй давление вентилями.
+OBJ_PZ_SAFE,Find the safe code and open the safe.,Найди код сейфа и открой его.
+OBJ_PZ_BELLS,Repeat the tune of the front desk bells.,Повтори мелодию звонков на стойке.
+OBJ_PZ_PULSE,Sync the lock with the heartbeat.,Синхронизируй замок с пульсом.
+OBJ_PZ_DOSAGE,Find the chart and give the right dose.,Найди лист назначений и набери нужные дозы.
+OBJ_PZ_RUNES,Turn the stone rings as the painting shows.,"Поверни каменные кольца, как на росписи."
+OBJ_PZ_PIPES,Get the water to the drain.,Проведи воду до слива.
+OBJ_PZ_DONE,The door is unlocked. Go on.,Дверь открылась. Иди дальше.

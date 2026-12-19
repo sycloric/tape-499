@@ -1,0 +1,22 @@
+keys,en,ru
+KEEPER_NAME,Otto,Отто
+KEEPER_TITLE,night shopkeeper,ночной лавочник
+KEEPER_SIGN,OTTO'S SHOP,ЛАВКА ОТТО
+KEEPER_SIGN_SUB,open all night · no refunds,открыто всю ночь · без возврата
+SHOP_ONE_RULE,"ONE ITEM
+PER CUSTOMER","ОДНА ВЕЩЬ
+В ОДНИ РУКИ"
+SHOP_COIN_ONE,coin,монета
+SHOP_COIN_FEW,coins,монеты
+SHOP_COIN_MANY,coins,монет
+UI_SHOP_ONE_BIG,You can buy only ONE item — the rest will vanish,Можно купить только ОДНУ вещь — остальные исчезнут
+ACT_RING_BELL,Ring the bell,Позвонить в звонок
+KEEPER_HELLO_1,"Take your time. One thing — the rest is not for you.","Не торопись. Одну вещь — остальное не для тебя."
+KEEPER_HELLO_2,"Ah, a customer. It's been a while.","А-а, покупатель. Давненько никого не было."
+KEEPER_HELLO_3,"Everything is for sale. But only one thing.","Всё продаётся. Но только что-то одно."
+KEEPER_THANKS_1,Good choice. Look after it.,Хороший выбор. Береги её.
+KEEPER_THANKS_2,"Pleasure doing business. Don't come back too soon.","Приятно иметь дело. Не возвращайся слишком скоро."
+KEEPER_POOR,"Not enough coins, friend. I don't give credit.","Монет маловато, дружок. В долг не даю."
+KEEPER_FULL,Your bag is full. Make some room first.,"Сумка полна. Сначала освободи место."
+KEEPER_SOLD,That's all for today. Off you go.,"На сегодня всё. Иди, иди."
+KEEPER_BELL,"Yes, yes, I'm right here.","Да-да, я здесь."

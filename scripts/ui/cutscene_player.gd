@@ -1,0 +1,97 @@
+class_name CutscenePlayer
+extends CanvasLayer
+## Проигрывает катсцену (видео .ogv, отрендерено в Blender) поверх игры.
+## Удерживай E (или Esc/Пробел), чтобы пропустить. Нет файла — сразу finished.
+
+signal finished
+
+const DIR := "res://assets/cutscenes/"
+const SKIP_HOLD := 0.8
+
+var cutscene := "intro"
+var caption := ""          ## Подпись внизу (ключ строки), необязательно.
+var _video: VideoStreamPlayer
+var _hold := 0.0
+var _skip_bar: ColorRect
+var _skip_label: Label
+var _done := false
+
+
+static func exists(name: String) -> bool:
+	return ResourceLoader.exists(DIR + name + ".ogv")
+
+
+func _ready() -> void:
+	layer = 90
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not exists(cutscene):
+		_finish.call_deferred()
+		return
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	_video = VideoStreamPlayer.new()
+	_video.stream = load(DIR + cutscene + ".ogv")
+	_video.expand = true
+	_video.bus = &"SFX"
+	_video.volume_db = 0.0
+	add_child(_video)
+	Settings.center_43(_video) # видео 4:3 не растягиваем на широкий экран
+	_video.finished.connect(_finish)
+	_video.play()
+	# Страховка: если видео застряло (нет звуковой карты, слабый ПК), катсцена
+	# всё равно закончится чуть позже своей длины.
+	var length := _video.get_stream_length()
+	if length <= 0.0:
+		length = 12.0
+	get_tree().create_timer(length + 1.5, true, false, true).timeout.connect(_finish)
+	# Та же VHS-плёнка, что и в игре, поверх видео.
+	var vhs := VhsLayer.new()
+	vhs.layer = layer + 1
+	vhs.stress = 0.25
+	add_child(vhs)
+	var box := Settings.frame_43(self) # подписи — в координатах кадра 960×720
+	if caption != "":
+		var cap := Label.new()
+		cap.text = tr(caption)
+		cap.position = Vector2(0, 640)
+		cap.size = Vector2(960, 40)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap.add_theme_font_override("font", preload("res://assets/fonts/PressStart2P-Regular.ttf"))
+		cap.add_theme_font_size_override("font_size", 18)
+		cap.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8))
+		box.add_child(cap)
+	_skip_label = Label.new()
+	_skip_label.text = tr("CUTSCENE_SKIP")
+	_skip_label.position = Vector2(0, 690)
+	_skip_label.size = Vector2(936, 20)
+	_skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_skip_label.add_theme_font_size_override("font_size", 12)
+	_skip_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
+	box.add_child(_skip_label)
+	_skip_bar = ColorRect.new()
+	_skip_bar.color = Color(1, 1, 1, 0.7)
+	_skip_bar.position = Vector2(760, 712)
+	_skip_bar.size = Vector2(0, 3)
+	box.add_child(_skip_bar)
+
+
+func _process(delta: float) -> void:
+	if _done or _video == null:
+		return
+	var held := Input.is_action_pressed("interact") or Input.is_action_pressed("pause") or Input.is_action_pressed("jump")
+	_hold = _hold + delta if held else maxf(_hold - delta * 2.0, 0.0)
+	_skip_bar.size.x = 176.0 * clampf(_hold / SKIP_HOLD, 0.0, 1.0)
+	if _hold >= SKIP_HOLD:
+		_finish()
+
+
+func _finish() -> void:
+	if _done:
+		return
+	_done = true
+	if _video:
+		_video.stop()
+	finished.emit()
+	queue_free()

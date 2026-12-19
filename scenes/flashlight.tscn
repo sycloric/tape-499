@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/flashlight.gd" id="1_0ywi5"]
+[ext_resource type="ArrayMesh" path="res://models/flashlight.res" id="2_bh8a8"]
+
+[sub_resource type="Gradient" id="Gradient_bis5n"]
+offsets = PackedFloat32Array(0, 0.16, 0.3, 0.38, 0.47, 0.62, 0.82, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.95, 0.95, 0.95, 1, 0.55, 0.55, 0.55, 1, 0.42, 0.42, 0.42, 1, 0.6, 0.6, 0.6, 1, 0.3, 0.3, 0.3, 1, 0.1, 0.1, 0.1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_o7kai"]
+gradient = SubResource("Gradient_bis5n")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Flashlight" type="Node3D" unique_id=1989865549]
+script = ExtResource("1_0ywi5")
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=1190318958]
+layers = 3
+cast_shadow = 0
+mesh = ExtResource("2_bh8a8")
+
+[node name="Beam" type="SpotLight3D" parent="." unique_id=1022413803]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.09)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 5.0
+light_volumetric_fog_energy = 0.8
+light_projector = SubResource("GradientTexture2D_o7kai")
+light_size = 0.03
+light_specular = 0.6
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+shadow_blur = 1.2
+spot_range = 26.0
+spot_attenuation = 1.2
+spot_angle = 24.0
+spot_angle_attenuation = 0.9
+
+[node name="Spill" type="OmniLight3D" parent="." unique_id=1885989112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.07, 0.02)
+light_color = Color(1, 0.9, 0.75, 1)
+light_energy = 0.5
+light_cull_mask = 2
+omni_range = 0.45
+
+[node name="ViewFill" type="OmniLight3D" parent="." unique_id=590462639]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.11, 0.1)
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 0.08
+light_cull_mask = 2
+omni_range = 0.6
+
+[node name="Click" type="AudioStreamPlayer" parent="." unique_id=924846065]
+volume_db = -4.0

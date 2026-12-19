@@ -1,0 +1,21 @@
+# Godot 4
+.godot/
+.import/
+*.translation
+export_credentials.cfg
+*.tmp
+
+# Exported builds (go to GitHub Releases, not into the code)
+build/
+*.exe
+*.pck
+*.x86_64
+*.zip
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.orig
+*.rej

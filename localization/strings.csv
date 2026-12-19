@@ -1,0 +1,236 @@
+keys,en,ru
+MENU_CONTINUE_FMT,Continue · door %03d,Продолжить · дверь %03d
+MENU_NEW_GAME,New game,Новая игра
+MENU_SETTINGS,Settings,Настройки
+MENU_CREDITS,Credits,Авторы
+MENU_QUIT,Quit,Выход
+MENU_BACK,Back,Назад
+MENU_RESUME,Resume,Продолжить
+MENU_MAIN_MENU,Main menu,Главное меню
+MENU_LANGUAGE,Language,Язык
+TITLE_SUBTITLE,rooms without end,комнаты без конца
+INTRO_PRESENTS,PRESENTS,ПРЕДСТАВЛЯЕТ
+INTRO_HEADPHONES,Best played with headphones,Лучше играть в наушниках
+INTRO_SKIP,Press any key to skip,"Нажми любую клавишу, чтобы пропустить"
+SET_TAB_GRAPHICS,Graphics,Графика
+SET_TAB_AUDIO,Audio,Звук
+SET_TAB_CONTROLS,Controls,Управление
+SET_TAB_GAME,Game,Игра
+SET_QUALITY,Quality preset,Качество графики
+Q_LOW,Low,Низкое
+Q_MEDIUM,Medium,Среднее
+Q_HIGH,High,Высокое
+Q_ULTRA,Ultra,Ультра
+SET_AUTODETECT,Detect for my PC,Подобрать под мой ПК
+SET_DEVICE_FMT,Video card: %s,Видеокарта: %s
+SET_RESOLUTION,Picture resolution (4:3),Разрешение картинки (4:3)
+SET_RENDER_SCALE,3D render scale,Масштаб 3D-рендера
+SET_UPSCALER,Upscaling,Апскейл
+UP_BILINEAR,Bilinear (fastest),Билинейный (быстрее всего)
+UP_FSR1,AMD FSR 1.0,AMD FSR 1.0
+UP_FSR2,AMD FSR 2.2 (sharpest),AMD FSR 2.2 (чётче всего)
+SET_SHADOWS,Shadows,Тени
+SET_FOG,Volumetric fog,Объёмный туман
+SET_SSAO,Ambient occlusion,Затенение (SSAO)
+SET_SSIL,Indirect light,Отражённый свет (SSIL)
+SET_AA,Anti-aliasing,Сглаживание
+AA_OFF,Off,Выкл
+AA_FXAA,FXAA,FXAA
+AA_TAA,TAA,TAA
+AA_MSAA2,MSAA 2x,MSAA 2x
+AA_MSAA4,MSAA 4x,MSAA 4x
+SET_LIGHT_DENSITY,Light count,Количество источников света
+SET_VSYNC,V-Sync,Вертикальная синхронизация
+SET_FPS_LIMIT,FPS limit,Ограничение FPS
+FPS_UNLIMITED,Unlimited,Без ограничения
+SET_FULLSCREEN,Fullscreen,Полный экран
+SET_SHOW_FPS,Show FPS,Показывать FPS
+SET_VHS,VHS effect,Эффект VHS
+SET_VHS_STRENGTH,VHS strength,Сила эффекта VHS
+SET_BRIGHTNESS,Brightness,Яркость
+SET_RENDERER,Renderer,Графический движок
+RENDERER_MODERN,Vulkan · Forward+ (best),Vulkan · Forward+ (лучше)
+RENDERER_COMPAT,OpenGL · Compatibility (old GPUs),OpenGL · совместимость (старые видеокарты)
+SET_RESTART_NOTE,The renderer changes after a restart.,Движок сменится после перезапуска игры.
+SET_MASTER,Master volume,Общая громкость
+SET_MUSIC,Music,Музыка
+SET_AMBIENCE,Ambience,Атмосфера
+SET_SFX,Effects,Эффекты
+SET_UI,Interface,Интерфейс
+SET_SENSITIVITY,Mouse sensitivity,Чувствительность мыши
+SET_INVERT_Y,Invert Y,Инверсия по Y
+SET_FOV,Field of view,Угол обзора
+SET_HEAD_BOB,Head bob,Покачивание камеры
+ON,On,Вкл
+OFF,Off,Выкл
+CTRL_MOVE,Move,Ходьба
+CTRL_RUN,Run,Бег
+CTRL_CROUCH,Crouch,Присесть
+CTRL_USE,Use / open,Использовать / открыть
+CTRL_FLASHLIGHT,Flashlight,Фонарик
+CTRL_VHS,VHS on/off,VHS вкл/выкл
+CTRL_FULLSCREEN,Fullscreen,Полный экран
+CTRL_PAUSE,Pause,Пауза
+HUD_INTERACT_FMT,[E] %s,[E] %s
+ACT_OPEN_DOOR_FMT,Open door %s,Открыть дверь %s
+ACT_LOCKED_POWER,Locked. No power.,Заперто. Нет питания.
+ACT_FLIP_BREAKER,Pull the breaker,Включить рубильник
+ACT_BREAKER_ON,The power is on,Питание включено
+ACT_NO_FUSE,No fuse in the breaker,В щитке нет предохранителя
+ACT_INSERT_FUSE,Insert the fuse,Вставить предохранитель
+ACT_TAKE_FUSE,Take the fuse,Взять предохранитель
+ACT_GO_ON,Go further,Идти дальше
+OBJ_FIND_EXIT,Find the next door.,Найди следующую дверь.
+OBJ_DARK,The power is out. Find the breaker panel.,Свет выключен. Найди электрощиток.
+OBJ_FUSE,The breaker has no fuse. Search the room.,В щитке нет предохранителя. Обыщи комнату.
+OBJ_FUSE_FOUND,Fuse found. Put it into the breaker.,Предохранитель найден. Вставь его в щиток.
+OBJ_CHOOSE,"Several doors. Only one leads on. False doors weep black tar.","Несколько дверей. Дальше ведёт только одна. С ложных течёт чёрная смола."
+OBJ_POWER_ON,Power restored. The door is open.,Питание есть. Дверь открыта.
+LEVEL_FMT,LEVEL %d,УРОВЕНЬ %d
+LEVEL_CLEAR_FMT,Level %d passed,Уровень %d пройден
+WRONG_DOOR,Wrong door.,Не та дверь.
+REWIND,◀◀ REW,◀◀ ПЕРЕМОТКА
+CLUE_SUM_FMT,THE WAY OUT IS %d + %d,ВЫХОД — ЭТО %d + %d
+CLUE_DIFF_FMT,THE WAY OUT IS %d − %d,ВЫХОД — ЭТО %d − %d
+CLUE_EVEN,ONLY THE EVEN DOOR IS REAL,НАСТОЯЩАЯ ДВЕРЬ — ЧЁТНАЯ
+CLUE_ODD,ONLY THE ODD DOOR IS REAL,НАСТОЯЩАЯ ДВЕРЬ — НЕЧЁТНАЯ
+CLUE_MAX,TRUST THE BIGGEST NUMBER,ВЕРЬ САМОМУ БОЛЬШОМУ НОМЕРУ
+CLUE_MIN,TRUST THE SMALLEST NUMBER,ВЕРЬ САМОМУ МАЛЕНЬКОМУ НОМЕРУ
+CLUE_DIGITS_FMT,ITS DIGITS ADD UP TO %d,СУММА ЕЁ ЦИФР — %d
+LBL_BREAKER,MAIN POWER,ГЛАВНЫЙ РУБИЛЬНИК
+LBL_NO_FUSE,NO FUSE,НЕТ ПРЕДОХРАНИТЕЛЯ
+LBL_EXIT,EXIT,ВЫХОД
+PAUSE_TITLE,PAUSED,ПАУЗА
+CREDITS_TITLE,Credits,Авторы
+CREDITS_STUDIO,A game by RINOX STUDIO,Игра студии RINOX STUDIO
+CREDITS_ENGINE,Made with Godot Engine (MIT),Сделано на Godot Engine (MIT)
+CREDITS_SOUNDS,Sounds: ElevenLabs and Kenney (CC0),Звуки: ElevenLabs и Kenney (CC0)
+CREDITS_FONTS,"Fonts: Oswald, PT Mono, Press Start 2P (SIL OFL)","Шрифты: Oswald, PT Mono, Press Start 2P (SIL OFL)"
+CREDITS_THANKS,Thank you for playing,"Спасибо, что играешь"
+HINT_CONTROLS,WASD move · SHIFT run · E use · F light · 1–6 or wheel items · LMB use item,WASD ходьба · SHIFT бег · E действие · F фонарик · 1–6 или колесо — вещи · ЛКМ — применить
+ITEM_LOCKPICK,Lockpick,Отмычка
+ITEM_LOCKPICK_DESC,3 tries on locks,3 попытки вскрыть замок
+ITEM_BATTERY,Battery,Батарейка
+ITEM_BATTERY_DESC,"LMB: charge the flashlight, or night vision if it is full","ЛКМ: заряжает фонарик, а если он полный — ПНВ"
+ITEM_VITAMINS,Vitamins,Витамины
+ITEM_VITAMINS_DESC,LMB: +35 health and a speed boost,ЛКМ: +35 здоровья и ускорение
+ITEM_NVG,Night vision goggles,Очки ночного видения
+ITEM_NVG_DESC,"LMB: on and off, see in the dark","ЛКМ: вкл/выкл, видно в темноте"
+ITEM_FLASHLIGHT,Flashlight,Фонарик
+ITEM_FLASHLIGHT_PRO,Tactical flashlight,Тактический фонарик
+ITEM_FLASHLIGHT_PRO_DESC,"brighter, wider, lasts longer","ярче, шире и дольше держит заряд"
+ITEM_KEY,Key,Ключ
+ITEM_KEY_DESC,opens this room's door,открывает дверь этой комнаты
+ACT_TAKE_FMT,Take: %s,Взять: %s
+ACT_TAKE_MONEY_FMT,Take %d coins,Взять монеты: %d
+ACT_OPEN_DRAWER,Open the drawer,Открыть ящик
+ACT_CLOSE_DRAWER,Close the drawer,Закрыть ящик
+ACT_LOCKED_DRAWER,Locked. Needs a lockpick,Заперто. Нужна отмычка
+ACT_UNLOCK_PICK,Pick the lock,Вскрыть отмычкой
+ACT_UNLOCK_KEY,Unlock with the key,Открыть ключом
+ACT_LOCKED_KEY,Locked. Find the key,Заперто. Найди ключ
+ACT_GATE_DOWN,The bars are down,Решётка опущена
+ACT_PULL_LEVER,Pull the lever,Дёрнуть рычаг
+ACT_HIDE,Hide,Спрятаться
+ACT_LEAVE_WARDROBE,E — get out,E — выйти
+ACT_BUY_FMT,Buy %s for %d,Купить: %s за %d
+SHOP_SIGN,SHOP,МАГАЗИН
+SHOP_ONLY_ONE,you can take only one,можно взять только одну вещь
+SHOP_PRICE_FMT,"%s
+%d coins","%s
+%d монет"
+SHOP_SOLD,BOUGHT,КУПЛЕНО
+SHOP_GONE,—,—
+TOAST_MONEY_FMT,+%d coins,+%d монет
+TOAST_GOT_FMT,Got: %s,Получено: %s
+TOAST_BAG_FULL,No room in the bag,Нет места
+TOAST_NEED_LOCKPICK,Locked. You need a lockpick,Заперто. Нужна отмычка
+TOAST_NEED_KEY,Locked. The key is in this room,Заперто. Ключ где-то в этой комнате
+TOAST_FIND_LEVER,The bars are down. Find the lever,Решётка опущена. Найди рычаг
+TOAST_NO_MONEY,Not enough coins,Не хватает монет
+TOAST_BOUGHT_FMT,Bought: %s,Куплено: %s
+TOAST_FLASHLIGHT_DEAD,The flashlight battery is dead,Батарейка фонарика села
+TOAST_FLASHLIGHT_CHARGED,Flashlight charged,Фонарик заряжен
+TOAST_NVG_CHARGED,Night vision charged,ПНВ заряжен
+TOAST_FULL,Already full,Уже заряжено
+TOAST_VITAMINS,"+35 health, speed boost","+35 здоровья, ускорение"
+TOAST_NVG_DEAD,Night vision is out of charge,ПНВ разрядился
+TOAST_USE_ON_LOCK,Press E on a lock to use it,Используется на замке: нажми E
+TOAST_PICK_GONE,The lockpick is used up,Отмычка закончилась
+PICK_TITLE,LOCKPICK,ВЗЛОМ
+PICK_HINT,"Press E, Space or LMB when the pick is in the green zone. Esc backs off.","Жми E, ПРОБЕЛ или ЛКМ, когда отмычка в зелёной зоне. Esc — отступить."
+PICK_TENSION,Tension,Напряжение
+PICK_OK,Unlocked,Открыто
+PICK_BROKE,The pick snapped,Отмычка сломалась
+PICK_CANCEL,You backed off,Отложил
+OBJ_GATE,The door is barred. Find the lever.,Дверь за решёткой. Найди рычаг.
+OBJ_GATE_OPEN,The bars are up.,Решётка поднята.
+OBJ_LOCKED,The door is locked. The key is in one of the nightstands.,Дверь заперта. Ключ в одной из тумбочек.
+OBJ_SHOP,A quiet room. You can buy one thing.,Тихая комната. Можно купить одну вещь.
+HUD_SAVED,Saved,Сохранено
+HUD_DOOR_FMT,DOOR %03d,ДВЕРЬ %03d
+HUD_MONEY_FMT,%d coins,Монеты: %d
+ZONE_FMT,ZONE %d,ЗОНА %d
+ZONE_0,Yellow offices,Жёлтые офисы
+ZONE_1,Grey storage,Серый склад
+ZONE_2,Old hotel,Старый отель
+ZONE_3,The ward,Больничное крыло
+ZONE_4,The deep,Глубина
+HIDE_NOW,Something is coming. Hide in a wardrobe!,Что-то приближается. Спрячься в шкаф!
+HIDE_ECHO,Echo is near. Hide and wait for silence.,Рядом Эхо. Спрячься и жди тишины.
+HIDE_RAGE,Don't look at it.,Не смотри на неё.
+DEATH_TITLE,YOU DIED,ТЫ ПОГИБ
+DEATH_BY_FMT,It saw you: %s,Тебя заметил: %s
+DEATH_FROM_FMT,You will continue from door %03d,Продолжишь с двери %03d
+DEATH_RETRY,Continue,Продолжить
+MONSTER_DRAFT,DRAFT,СКВОЗНЯК
+MONSTER_ECHO,ECHO,ЭХО
+MONSTER_RAGE,RAGE,ЯРОСТЬ
+HINT_DRAFT,"When the lights flicker and the roar grows, get into a wardrobe right away.",Мигает свет и нарастает гул — сразу в шкаф.
+HINT_ECHO,"Echo flies past, then comes back. If the edges of the screen pulse with its colour and its ghost still hangs in the air, it is not done. Stay hidden.","Эхо пролетает и возвращается. Если края экрана пульсируют его цветом и в воздухе висит его призрак, оно ещё не закончило. Сиди в шкафу."
+HINT_RAGE,Rage hurts you while you look at it. Turn away or hide.,"Ярость ранит, пока ты на неё смотришь. Отвернись или спрячься."
+END_TITLE,500 DOORS,500 ДВЕРЕЙ
+END_SUB,You found the way out.,Ты нашёл выход.
+END_TIME_FMT,Time: %d h %02d min,Время: %d ч %02d мин
+END_DEATHS_FMT,Deaths: %d,Смертей: %d
+CREDITS_MUSIC,Music: the author's tracks (Gemini) and ElevenLabs,Музыка: треки автора (Gemini) и ElevenLabs
+MONSTER_MANNEQUIN,MANNEQUIN,МАНЕКЕН
+MONSTER_TENANT,TENANT,ЖИЛЕЦ
+MONSTER_PUPPETEER,PUPPETEER,КУКОЛЬНИК
+MONSTER_CONCIERGE,THE CONCIERGE,КОНСЬЕРЖ
+MONSTER_RIFT,THE RIFT,ПРОРЕХА
+DEATH_HOW_TITLE,HOW IT HUNTS,КАК ОН ОХОТИТСЯ
+DEATH_SURVIVE_TITLE,HOW TO SURVIVE,КАК ВЫЖИТЬ
+DEATH_STATS_FMT,Door %03d · deaths: %d,Дверь %03d · смертей: %d
+HOW_DRAFT,Rushes through the rooms once. The lights flicker and a roar grows before it comes. It kills anyone it sees.,"Один раз проносится через комнаты. Перед ним мигает свет и нарастает гул. Убивает всех, кого видит."
+HOW_ECHO,"Flies forward, returns three seconds later and flies forward again. Far away and close by it sounds different.","Пролетает вперёд, через три секунды возвращается и пролетает снова. Издалека и вблизи звучит по-разному."
+HOW_RAGE,"Appears inside a room. While you look at it, it pulls your gaze and burns you.","Появляется прямо в комнате. Пока ты на неё смотришь, она тянет взгляд к себе и сжигает тебя."
+HOW_MANNEQUIN,"Moves only when nobody is watching: when you look away, the light dies or your flashlight is off. Each time it is closer.","Двигается, только когда на него не смотрят: стоит отвернуться, погаснуть свету или выключить фонарик. Каждый раз он ближе."
+HOW_TENANT,Lives inside one of the wardrobes. Climb into its wardrobe and it gets you.,Живёт в одном из шкафов. Залезешь в его шкаф — он тебя заберёт.
+HOW_PUPPETEER,"Hangs from the ceiling on strings. When the strings tremble and the light turns red, it pulls anyone who moves.","Висит под потолком на нитях. Когда нити дрожат и свет краснеет, он дёргает того, кто двигается."
+HOW_CONCIERGE,Guards the grand lobby. Its lamp-eye searches the hall; whoever stays in the light is noticed.,"Сторожит большой холл. Глаз-прожектор обшаривает зал: кто задержится в свете, того он заметит."
+HOW_RIFT,The tear at the end of everything. It chases you and reaches out with hands from the walls.,Разрыв в конце всего. Гонится за тобой и тянет руки прямо из стен.
+HINT_MANNEQUIN,Keep it in view with your light on and back away to the exit. Never turn your back. A wardrobe makes it lose interest.,Держи его в поле зрения с включённым светом и пяться к выходу. Не поворачивайся спиной. В шкафу он теряет интерес.
+HINT_TENANT,"Before hiding, listen: an occupied wardrobe knocks and breathes, and eyes glint in the gap. Choose another one.","Прежде чем прятаться, прислушайся: из занятого шкафа стучат и дышат, в щели блестят глаза. Выбери другой шкаф."
+HINT_PUPPETEER,"When the strings tremble and the light goes red, freeze. Do not step until it stops. A wardrobe also keeps you safe.","Когда нити дрожат и свет краснеет — замри. Не шагай, пока дрожь не стихнет. Шкаф тоже спасает."
+HINT_CONCIERGE,"Stay behind the columns, ring the three service bells between sweeps of the light, then run for the opened door.","Прячься за колоннами, между проходами света звони в три звонка, потом беги к открывшейся двери."
+HINT_RIFT,"Keep sprinting, take the door with the glowing mark, plug the four fuses while the cracks glow, and never stand on a red crack.","Беги без остановки, выбирай дверь со светящимся знаком, вставь четыре предохранителя и не стой на красной трещине."
+HIDE_MANNEQUIN,Don't take your eyes off it.,Не своди с него глаз.
+HIDE_PUPPETEER,The strings are trembling. FREEZE.,Нити дрожат. ЗАМРИ.
+PUPPETEER_NEAR,Something hangs from the ceiling...,Под потолком что-то висит...
+TENANT_NEAR,Something is knocking inside a wardrobe.,В одном из шкафов кто-то стучит.
+BOSS_CONCIERGE_TITLE,THE GRAND LOBBY,БОЛЬШОЙ ХОЛЛ
+BOSS_CONCIERGE_OBJ,Ring the service bells: %d / 3,Позвони в звонки: %d / 3
+BOSS_CONCIERGE_RUN,The door is open. RUN!,Дверь открыта. БЕГИ!
+BOSS_RIFT_TITLE,THE RIFT,ПРОРЕХА
+BOSS_RIFT_CHASE,RUN. Take the marked door.,БЕГИ. Выбирай дверь со знаком.
+BOSS_RIFT_FUSES,Insert the fuses: %d / 4,Вставь предохранители: %d / 4
+BOSS_RIFT_ESCAPE,The way out is open. Don't stop!,Выход открыт. Не останавливайся!
+BOSS_HEALTH,BOSS,БОСС
+ACT_RING_BELL,Ring the bell,Позвонить
+CUTSCENE_SKIP,Hold [E] to skip,"Удерживай [E], чтобы пропустить"
+BOSS_DEFEATED,You escaped,Ты вырвался
+MONSTER_CHANGELING,THE STAND-IN,ПОДМЕНЫШ
+HINT_CHANGELING,"Look before you open: a false door weeps black tar, its seams glow violet, fingers reach out from under it and its number glitches.","Смотри, прежде чем открыть: с ложной двери течёт чёрная смола, щели светятся фиолетовым, из-под неё тянутся пальцы, а номер сбоит."
+HOW_CHANGELING,"Waits behind false doors. Open one and it lunges out, takes half your health and slams the door shut.","Ждёт за ложными дверями. Откроешь такую, и он выскочит, отнимет половину здоровья и захлопнет дверь."
+ACT_FAKE_SEALED,Sealed from the other side,Заперто с той стороны
