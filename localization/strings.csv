@@ -234,3 +234,6 @@ MONSTER_CHANGELING,THE STAND-IN,ПОДМЕНЫШ
 HINT_CHANGELING,"Look before you open: a false door weeps black tar, its seams glow violet, fingers reach out from under it and its number glitches.","Смотри, прежде чем открыть: с ложной двери течёт чёрная смола, щели светятся фиолетовым, из-под неё тянутся пальцы, а номер сбоит."
 HOW_CHANGELING,"Waits behind false doors. Open one and it lunges out, takes half your health and slams the door shut.","Ждёт за ложными дверями. Откроешь такую, и он выскочит, отнимет половину здоровья и захлопнет дверь."
 ACT_FAKE_SEALED,Sealed from the other side,Заперто с той стороны
+ACT_WARDROBE_TAKEN,Someone is hiding here,Здесь уже кто-то прячется
+END_ADMIN_UNLOCKED,ADMIN PANEL UNLOCKED,АДМИН-ПАНЕЛЬ ОТКРЫТА
+END_ADMIN_UNLOCKED_HINT,Turn it on in Settings › Game and press Insert.,Включи её в Настройки › Игра и нажми Insert.

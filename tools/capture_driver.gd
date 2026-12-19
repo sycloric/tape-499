@@ -358,6 +358,10 @@ func _v2(only: String) -> void:
 			var c: Chamber = g.gen.get_chamber(r)
 			if c == null:
 				print("MISSING chamber ", r); break
+			if r % 2 == 0 and not c.is_safe() and c.wardrobes.size() < 2:
+				print("FEWWARD ", r, " ", Chamber.Kind.keys()[c.kind], " ", c.wardrobes.size())
+			if c.wardrobes.is_empty():
+				Engine.set_meta("nowardrobe", int(Engine.get_meta("nowardrobe", 0)) + 1)
 			for d in c.exit_doors:
 				if not d.fake:
 					d.gate = null
@@ -373,7 +377,72 @@ func _v2(only: String) -> void:
 				print("died at ", r); g._dead = false
 			if r % 20 == 0:
 				print("at ", r, " current ", g.current.index if g.current else -1, " kind ", Chamber.Kind.keys()[n.kind], " chambers ", g.gen.chambers.size(), " nodes ", g.get_tree().get_node_count(), " mem ", int(OS.get_static_memory_usage() / 1048576.0), "MB")
-		print("MARATHON done room ", Game.room, " checkpoint ", Game.checkpoint.get("room"))
+		print("MARATHON done room ", Game.room, " checkpoint ", Game.checkpoint.get("room"), " rooms without wardrobes ", Engine.get_meta("nowardrobe", 0))
+		return
+	if only == "v2_ward":
+		Game.cutscenes_seen = ["intro", "zone_1", "zone_2", "zone_3", "zone_4"]
+		await _start_at(1)
+		var g := _game()
+		g._monster_kind = ""
+		await _wait(6.0)
+		var n := 0
+		for idx in range(2, 12):
+			var c: Chamber = g.gen.get_chamber(idx)
+			if c == null:
+				continue
+			var ws := c.wardrobes.filter(func(w): return is_instance_valid(w))
+			print("WARD room ", idx, " count ", ws.size())
+			if ws.size() < 2 or n >= 3:
+				continue
+			var w: Node3D = ws[0]
+			var p = g.player
+			# Стоим сбоку от шкафа и смотрим вдоль стены.
+			p.global_position = w.global_position + w.global_basis.z * 0.9 - w.global_basis.x * 1.6
+			_look(p, w.global_position + w.global_basis.x * 2.0 + Vector3(0, 1.2, 0), 0.0)
+			await _wait(1.2); await _shot("89_ward_%d_a" % idx)
+			p.global_position = w.global_position + w.global_basis.z * 1.8
+			_look(p, w.global_position + Vector3(0, 1.1, 0), 0.0)
+			await _wait(1.2); await _shot("89_ward_%d_b" % idx)
+			n += 1
+		get_tree().quit()
+		return
+	if only == "v2_hand":
+		Game.cutscenes_seen = ["intro", "zone_1", "zone_2", "zone_3", "zone_4"]
+		await _start_at(1)
+		var g := _game()
+		g._monster_kind = ""
+		for id in ["key", "lockpick", "battery", "vitamins", "nvg"]:
+			Game.add_item(id)
+		await _wait(9.0); await _shot("86_hand_flashlight")
+		for i in [1, 2, 3, 4, 5]:
+			g.hud.hotbar.select_slot(i)
+			await _wait(0.9)
+			print("HAND slot ", i, " id ", g.hud.hotbar.selected_item_id(), " fl visible ", g.player.get_node("Head/Camera3D/Flashlight").visible)
+			await _shot("87_hand_%d" % i)
+		g.hud.hotbar.select_slot(0)
+		await _wait(2.5)
+		print("HAND back fl visible ", g.player.get_node("Head/Camera3D/Flashlight").visible)
+		await _shot("88_hand_back")
+		get_tree().quit()
+		return
+	if only == "v2_breaker":
+		Game.cutscenes_seen = ["intro", "zone_1", "zone_2", "zone_3", "zone_4"]
+		await _start_at(1)
+		var g := _game()
+		g._monster_kind = ""
+		var c: Chamber = g.gen.get_chamber(2)
+		g.player.global_position = c.spawn_point()
+		await _wait(2.0)
+		var b: Breaker = c.breaker
+		var p = g.player
+		p.global_position = b.global_position + b.global_basis.z * 1.05
+		_look(p, b.global_position + Vector3(0, 1.3, 0), -0.25)
+		await _wait(1.5); await _shot("83_breaker_close")
+		b.interact(p)
+		await _wait(1.2); await _shot("84_breaker_on_close")
+		p.global_position = b.global_position + b.global_basis.z * 2.2 + b.global_basis.x * 0.6
+		_look(p, b.global_position + Vector3(0, 1.4, 0), -0.12)
+		await _wait(2.5); await _shot("85_breaker_on_far")
 		return
 	if only == "v2_doors":
 		Game.cutscenes_seen = ["intro", "zone_1", "zone_2", "zone_3", "zone_4"]
@@ -421,6 +490,8 @@ func _v2(only: String) -> void:
 		await _wait(1.5)
 		await _shot("96_fake_close")
 		var hp0 := Game.health
+		await _wait(0.5)
+		print("FAKE ray target is fake door: ", g._target == fake)
 		fake.interact(g.player)
 		print("FAKE opened ", fake.is_open, " conns ", fake.opened.get_connections().size(), " rew ", g._rewinding, " dead ", g._dead)
 		for k in 12:

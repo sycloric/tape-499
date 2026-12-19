@@ -136,6 +136,9 @@ static func snapshot(o: Node) -> Dictionary:
 		return {"lk": o.lock != Chest.Lock.NONE, "op": o.opened}
 	if o is PuzzleStation:
 		return {"sv": o.is_solved}
+	if o is Wardrobe:
+		# Только своё: сижу ли я в этом шкафу.
+		return {"me": o.occupied}
 	return {}
 
 
@@ -197,6 +200,8 @@ func apply(nid: String, s: Dictionary) -> void:
 		if s.get("op", false) and not ch.opened:
 			ch.lock = Chest.Lock.NONE
 			ch.open()
+	elif o is Wardrobe:
+		(o as Wardrobe).taken_by_remote = bool(s.get("me", false))
 	elif o is PuzzleStation:
 		if s.get("sv", false) and not o.is_solved:
 			# Если головоломку решали и у нас открыто её окно — закрываем.

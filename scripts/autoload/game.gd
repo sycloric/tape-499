@@ -58,6 +58,8 @@ var run_finished := false
 # ---- сохранение (точка, с которой продолжаем после смерти)
 var checkpoint := {}
 var best_room := 0
+var admin_unlocked := false
+var just_unlocked_admin := false  ## разблокировали в этом прохождении: титры скажут об этом   ## игра пройдена хотя бы раз: в настройках можно включить админ-панель
 
 var skip_intro_once := false
 ## «Уровень» для старого кода = зона + 1.
@@ -312,6 +314,8 @@ func respawn() -> void:
 
 func finish_run() -> void:
 	run_finished = true
+	just_unlocked_admin = not admin_unlocked
+	admin_unlocked = true
 	run_active = false
 	checkpoint = {}
 	save_progress()
@@ -326,6 +330,7 @@ func save_progress() -> void:
 	cfg.set_value("progress", "total_time", total_time)
 	cfg.set_value("progress", "deaths", deaths)
 	cfg.set_value("progress", "run_finished", run_finished)
+	cfg.set_value("progress", "admin_unlocked", admin_unlocked)
 	cfg.set_value("progress", "checkpoint", JSON.stringify(checkpoint))
 	cfg.set_value("progress", "cutscenes_seen", cutscenes_seen)
 	cfg.save(SAVE_PATH)
@@ -339,6 +344,7 @@ func load_progress() -> void:
 	total_time = float(cfg.get_value("progress", "total_time", 0.0))
 	deaths = int(cfg.get_value("progress", "deaths", 0))
 	run_finished = bool(cfg.get_value("progress", "run_finished", false))
+	admin_unlocked = bool(cfg.get_value("progress", "admin_unlocked", false))
 	bosses_beaten = Array(cfg.get_value("progress", "bosses_beaten", []))
 	cutscenes_seen = Array(cfg.get_value("progress", "cutscenes_seen", []))
 	var raw = cfg.get_value("progress", "checkpoint", "")

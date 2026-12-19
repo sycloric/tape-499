@@ -8,6 +8,8 @@ const D := 0.62
 const H := 2.1
 
 var occupied := false
+## Онлайн: в шкафу сидит напарник (в один шкаф помещается только один).
+var taken_by_remote := false
 var _door_l: Node3D
 var _door_r: Node3D
 
@@ -44,10 +46,14 @@ func can_interact() -> bool:
 
 
 func get_prompt() -> String:
-	return tr("ACT_HIDE")
+	return tr("ACT_WARDROBE_TAKEN") if taken_by_remote else tr("ACT_HIDE")
 
 
 func interact(player: Node) -> void:
+	if taken_by_remote:
+		# Занято: дверцы дёргаются, но не открываются.
+		Audio.play_3d("el_door_locked", global_position + Vector3(0, 1.2, 0.3), self, -4.0, 1.2)
+		return
 	var game := get_tree().get_first_node_in_group("game")
 	if game and not occupied:
 		game.hide_in(self)

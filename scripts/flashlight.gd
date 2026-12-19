@@ -40,6 +40,8 @@ signal toggled(is_on: bool)
 @onready var spill: OmniLight3D = $Spill
 @onready var click_player: AudioStreamPlayer = $Click
 
+## В руке другая вещь: фонарик спрятан и не светит.
+var stowed := false
 var is_on := false
 ## Разряд батареи: процентов в секунду (обычный и улучшенный фонарик).
 @export var drain_per_sec := 0.55
@@ -130,6 +132,12 @@ func _setup_materials() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("flashlight") and not event.is_echo():
+		if stowed:
+			# Фонарик убран: F сначала берёт его в руку.
+			var g := get_tree().current_scene
+			if g and g.get("hud") and g.hud.hotbar:
+				g.hud.hotbar.select_slot(0)
+			return
 		toggle()
 
 
@@ -137,6 +145,8 @@ var _low_warned := false
 
 
 func toggle() -> void:
+	if stowed:
+		return
 	set_on(not is_on)
 
 
@@ -185,7 +195,7 @@ func _process(delta: float) -> void:
 	global_transform = Transform3D(Basis(_rot) * hand_rot, cam_xf * local_pos)
 
 	# В шкафу фонарик убираем.
-	var hide_it: bool = _player != null and _player.get("hidden") == true
+	var hide_it: bool = stowed or (_player != null and _player.get("hidden") == true)
 	visible = not hide_it
 	if is_on and not hide_it:
 		var rate := drain_pro_per_sec if pro else drain_per_sec

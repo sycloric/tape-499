@@ -195,6 +195,15 @@ def wardrobe():
         box("inner_r", (0.005, D - 0.04, H - 0.2), (W / 2 - t - 0.003, 0.0, H / 2 + 0.03), inner, bevel=0.0),
         cyl("rod", 0.012, W - 2 * t, (0, 0.05, H - 0.25), brass, rot=(0, math.pi / 2, 0), verts=12),
     ]
+    # Боковины не гладкие: рамка, две выпуклые филёнки и угловые стойки.
+    for sx in (-1, 1):
+        fx = sx * (W / 2 + 0.006)
+        for zc, ph in ((0.62, 0.86), (1.58, 0.78)):
+            parts.append(box("spanel", (0.012, D - 0.16, ph), (fx, 0, zc), wood_dark, bevel=0.01, segs=3))
+            parts.append(box("sbead", (0.008, D - 0.12, 0.018), (fx, 0, zc + ph / 2 + 0.02), wood, bevel=0.004))
+            parts.append(box("sbead", (0.008, D - 0.12, 0.018), (fx, 0, zc - ph / 2 - 0.02), wood, bevel=0.004))
+        for yy in (-D / 2 + 0.03, D / 2 - 0.03):
+            parts.append(box("post", (0.05, 0.05, H - 0.08), (sx * (W / 2 - 0.02), yy, 0.08 + (H - 0.08) / 2), wood_dark, bevel=0.008, segs=2))
     join("Body", parts)
     dh = H - 0.18
     dw = (W - 2 * t) / 2 - 0.004

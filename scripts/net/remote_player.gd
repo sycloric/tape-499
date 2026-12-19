@@ -1,15 +1,32 @@
 class_name RemotePlayer
 extends Node3D
-## Напарник по сети: фигура в куртке с фонариком, ник над головой, шаги.
+## Напарник по сети: модель человека из Blender (assets/models/teammate.glb)
+## со скелетом и анимациями — стоит, идёт, бежит, приседает, залезает в шкаф
+## и вылезает, падает замертво. Четыре слота отличаются головным убором,
+## цветом куртки и цветом светоотражающих полос. Ник над головой, шаги.
 ## Позиция приходит 20 раз в секунду, между пакетами плавно догоняем.
+
+const MODEL := preload("res://assets/models/teammate.glb")
 
 const STEP_WALK := 0.52
 const STEP_RUN := 0.34
 const STEP_CROUCH := 0.7
 
+## Скорость, на которую рассчитаны циклы анимаций (м/с). Скорость
+## проигрывания подстраивается под настоящую, чтобы ноги не скользили.
+const ANIM_WALK_SPEED := 1.7
+const ANIM_RUN_SPEED := 3.8
+const ANIM_CROUCH_SPEED := 1.0
+const BLEND := 0.18
+const LOOPED := ["idle", "walk", "run", "crouch_idle", "crouch_walk"]
+## Куртки по слотам: олива, тёмно-синяя, ржавая, серая.
+const JACKETS := [Color(0.24, 0.27, 0.2), Color(0.16, 0.2, 0.3), Color(0.36, 0.2, 0.13), Color(0.27, 0.27, 0.27)]
+
 var peer_id := 0
 var nick := ""
 var color := Color(1.0, 0.71, 0.28)
+## Слот игрока 0..3: задаёт головной убор и цвет куртки.
+var slot := 0
 ## Последнее состояние (см. NetSession.pack_state()).
 var alive := true
 var hidden_in_wardrobe := false
@@ -27,18 +44,24 @@ var first_person := false
 var _target := Vector3.ZERO
 var _have := false
 var _speed := 0.0
-var _prev := Vector3.ZERO
 var _t := 0.0
 var _step := 0.0
-var _crouch_k := 0.0
 
-var _rig: Node3D
-var _torso: MeshInstance3D
-var _head: MeshInstance3D
-var _arm: Node3D
+var _model: Node3D
+var _skel: Skeleton3D
+var _anim: AnimationPlayer
+var _aim: TeammateAim
+var _tip: BoneAttachment3D
 var _spot: SpotLight3D
 var _lens_mat: StandardMaterial3D
+var _accent_mat: StandardMaterial3D
+var _jacket_mat: StandardMaterial3D
 var _label: Label3D
+var _cur := ""
+var _was_alive := true
+var _was_hidden := false
+## Сколько ещё показывать модель после команды «спрятался» (идёт анимация входа).
+var _hide_delay := 0.0
 
 
 func _ready() -> void:
@@ -46,87 +69,44 @@ func _ready() -> void:
 	visible = false
 
 
-func _mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	m.metallic = metal
-	return m
-
-
-func _mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
-
-
 func _build() -> void:
-	_rig = Node3D.new()
-	add_child(_rig)
-	var coat := _mat(Color(0.16, 0.17, 0.15))
-	var pants := _mat(Color(0.1, 0.1, 0.11))
-	var skin := _mat(Color(0.62, 0.5, 0.42), 0.7)
-	var accent := _mat(color.darkened(0.15), 0.6)
-	# Ноги.
-	for s: float in [-1.0, 1.0]:
-		var leg := CapsuleMesh.new()
-		leg.radius = 0.085
-		leg.height = 0.86
-		_mesh(_rig, leg, pants, Vector3(s * 0.1, 0.43, 0))
-	# Куртка.
-	var body := CapsuleMesh.new()
-	body.radius = 0.23
-	body.height = 0.82
-	_torso = _mesh(_rig, body, coat, Vector3(0, 1.17, 0))
-	# Полоса светоотражателя цветом игрока: видно в темноте, кто где.
-	var band := CylinderMesh.new()
-	band.top_radius = 0.236
-	band.bottom_radius = 0.236
-	band.height = 0.06
-	var band_mat := _mat(color, 0.4)
-	band_mat.emission_enabled = true
-	band_mat.emission = color
-	band_mat.emission_energy_multiplier = 0.6
-	_mesh(_torso, band, band_mat, Vector3(0, 0.12, 0))
-	# Рюкзак.
-	var bag := BoxMesh.new()
-	bag.size = Vector3(0.3, 0.36, 0.14)
-	_mesh(_torso, bag, accent, Vector3(0, 0.08, 0.25))
-	# Голова и капюшон.
-	_head = _mesh(_rig, SphereMesh.new(), skin, Vector3(0, 1.66, 0))
-	(_head.mesh as SphereMesh).radius = 0.12
-	(_head.mesh as SphereMesh).height = 0.25
-	var hood := SphereMesh.new()
-	hood.radius = 0.145
-	hood.height = 0.27
-	_mesh(_head, hood, coat, Vector3(0, 0.025, 0.035))
-	# Правая рука с фонариком.
-	_arm = Node3D.new()
-	_arm.position = Vector3(0.24, 1.42, -0.02)
-	_rig.add_child(_arm)
-	var sleeve := CapsuleMesh.new()
-	sleeve.radius = 0.06
-	sleeve.height = 0.5
-	_mesh(_arm, sleeve, coat, Vector3(0, -0.05, -0.18), Vector3(PI * 0.5, 0, 0))
-	var torch := CylinderMesh.new()
-	torch.top_radius = 0.028
-	torch.bottom_radius = 0.034
-	torch.height = 0.2
-	_mesh(_arm, torch, _mat(Color(0.12, 0.12, 0.12), 0.4, 0.6), Vector3(0, -0.05, -0.45), Vector3(PI * 0.5, 0, 0))
-	_lens_mat = _mat(Color(0.9, 0.88, 0.8), 0.2)
-	_lens_mat.emission_enabled = true
-	_lens_mat.emission = Color(1.0, 0.92, 0.75)
-	var lens := CylinderMesh.new()
-	lens.top_radius = 0.03
-	lens.bottom_radius = 0.03
-	lens.height = 0.01
-	_mesh(_arm, lens, _lens_mat, Vector3(0, -0.05, -0.555), Vector3(PI * 0.5, 0, 0))
+	_model = MODEL.instantiate()
+	# В Blender персонаж смотрит в -Y, после экспорта это +Z; в Godot вперёд — -Z.
+	_model.rotation.y = PI
+	add_child(_model)
+	_skel = _model.find_children("*", "Skeleton3D", true, false)[0]
+	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	for n in LOOPED:
+		if _anim.has_animation(n):
+			_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_aim = TeammateAim.new()
+	_skel.add_child(_aim)
+	# Свои копии материалов, чтобы красить одного напарника, не трогая других.
+	for mi: MeshInstance3D in _skel.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null:
+				continue
+			match m.resource_name:
+				"Accent":
+					if _accent_mat == null:
+						_accent_mat = m.duplicate()
+					mi.set_surface_override_material(i, _accent_mat)
+				"Jacket":
+					if _jacket_mat == null:
+						_jacket_mat = m.duplicate()
+					mi.set_surface_override_material(i, _jacket_mat)
+				"Lens":
+					if _lens_mat == null:
+						_lens_mat = m.duplicate()
+						_lens_mat.emission_enabled = true
+					mi.set_surface_override_material(i, _lens_mat)
+	# Фонарик: свет выходит из линзы, а смотрит туда, куда смотрит игрок.
+	_tip = BoneAttachment3D.new()
+	_tip.bone_name = "torch_tip"
+	_skel.add_child(_tip)
 	_spot = SpotLight3D.new()
-	_spot.position = Vector3(0, -0.05, -0.57)
 	_spot.light_color = Color(1.0, 0.93, 0.8)
 	_spot.light_energy = 2.6
 	_spot.spot_range = 16.0
@@ -134,14 +114,7 @@ func _build() -> void:
 	_spot.spot_attenuation = 1.4
 	_spot.shadow_enabled = false
 	_spot.light_specular = 0.2
-	_arm.add_child(_spot)
-	# Левая рука.
-	var arm_l := CapsuleMesh.new()
-	arm_l.radius = 0.06
-	arm_l.height = 0.56
-	_mesh(_rig, arm_l, coat, Vector3(-0.27, 1.17, 0), Vector3(0, 0, 0.12))
-	for mi in _rig.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(_spot)
 	# Ник над головой.
 	_label = Label3D.new()
 	_label.text = nick
@@ -152,19 +125,41 @@ func _build() -> void:
 	_label.outline_modulate = Color(0, 0, 0, 0.85)
 	_label.modulate = color
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position = Vector3(0, 2.08, 0)
+	_label.position = Vector3(0, 2.02, 0)
 	_label.no_depth_test = false
 	_label.fixed_size = false
 	add_child(_label)
+	_apply_look()
+	_play("idle", 0.0)
 
 
-func set_teammate(id: int, n: String, c: Color) -> void:
+func set_teammate(id: int, n: String, c: Color, slot_index := -1) -> void:
 	peer_id = id
 	nick = n
 	color = c
+	slot = slot_index if slot_index >= 0 else maxi(0, Net.PLAYER_COLORS.find(c))
 	if _label:
 		_label.text = n
 		_label.modulate = c
+	_apply_look()
+
+
+## Слот -> головной убор, цвет куртки, цвет полос.
+func _apply_look() -> void:
+	if _skel == null:
+		return
+	var v := slot % 4
+	for i in 4:
+		var n := _skel.find_child("Var%d" % i, true, false)
+		if n:
+			n.visible = i == v
+	if _accent_mat:
+		_accent_mat.albedo_color = color
+		_accent_mat.emission_enabled = true
+		_accent_mat.emission = color
+		_accent_mat.emission_energy_multiplier = 0.7
+	if _jacket_mat:
+		_jacket_mat.albedo_color = JACKETS[v]
 
 
 ## Состояние из сети: [x, y, z, yaw, pitch, флаги, комната, здоровье].
@@ -184,7 +179,6 @@ func apply_state(st: Array) -> void:
 	hp = int(st[7])
 	if not _have or p.distance_to(_target) > 6.0 or global_position.distance_to(p) > 6.0:
 		global_position = p
-		_prev = p
 	_target = p
 	_have = true
 
@@ -194,49 +188,92 @@ func feet() -> Vector3:
 	return global_position
 
 
+func _play(n: String, blend := BLEND, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(n):
+		return
+	_anim.speed_scale = speed
+	if _cur != n:
+		_cur = n
+		_anim.play(n, blend)
+
+
 func _process(delta: float) -> void:
 	if not _have:
 		return
 	_t += delta
-	visible = alive and not hidden_in_wardrobe
-	_rig.visible = not first_person
-	_label.visible = not first_person
 	var before := global_position
 	global_position = global_position.lerp(_target, 1.0 - exp(-14.0 * delta))
 	rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-16.0 * delta))
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_speed = lerpf(_speed, moved / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
-	_crouch_k = move_toward(_crouch_k, 1.0 if crouch else 0.0, delta * 5.0)
-	# Пригнуться: ниже и чуть вперёд.
-	_rig.scale.y = lerpf(1.0, 0.68, _crouch_k)
-	_rig.rotation.x = lerpf(0.0, -0.12, _crouch_k)
-	_label.position.y = lerpf(2.08, 1.55, _crouch_k)
-	# Покачивание при ходьбе.
-	var walk := clampf(_speed / 3.5, 0.0, 1.4)
-	var freq := 11.0 if sprint else 8.0
-	_rig.position.y = absf(sin(_t * freq)) * 0.035 * walk
-	_rig.rotation.z = sin(_t * freq) * 0.03 * walk
-	if _head:
-		_head.rotation.x = clampf(pitch, -1.2, 1.2) * 0.6
-	if _arm:
-		_arm.rotation.x = clampf(pitch, -1.3, 1.3) + sin(_t * freq) * 0.05 * walk
-	# Фонарик напарника светит по-настоящему.
-	_spot.visible = light_on and visible
+
+	# --- смерть, шкаф, обычное движение
+	if not alive:
+		if _was_alive:
+			_play("death", 0.08)
+		_was_alive = false
+		_was_hidden = hidden_in_wardrobe
+		visible = not hidden_in_wardrobe
+	else:
+		if not _was_alive:
+			_cur = ""      # воскрес — сразу встаём
+		_was_alive = true
+		if hidden_in_wardrobe and not _was_hidden:
+			_play("wardrobe_enter", 0.1)
+			_hide_delay = 0.75
+		elif not hidden_in_wardrobe and _was_hidden:
+			_play("wardrobe_exit", 0.0)
+		_was_hidden = hidden_in_wardrobe
+		if hidden_in_wardrobe:
+			_hide_delay -= delta
+			visible = _hide_delay > 0.0
+		else:
+			visible = true
+			var busy := _cur == "wardrobe_exit" and _anim.is_playing() and _anim.current_animation_position < 0.7
+			if not busy:
+				_locomotion()
+	_model.visible = not first_person
+	_label.visible = not first_person and visible and alive
+
+	# --- голова и рука с фонариком смотрят по pitch
+	_aim.pitch = clampf(pitch, -1.2, 1.2) if alive and not hidden_in_wardrobe else 0.0
+
+	# --- фонарик
+	_spot.visible = light_on and (visible or first_person) and alive
 	if first_person:
 		_spot.global_position = global_position + Vector3(0, 1.55, 0)
-		_spot.global_rotation = Vector3(pitch, yaw, 0)
 	else:
-		_spot.position = Vector3(0, -0.05, -0.57)
-		_spot.rotation = Vector3.ZERO
-	_lens_mat.emission_energy_multiplier = 3.0 if light_on else 0.0
-	# Шаги.
-	if visible and _speed > 0.6:
+		_spot.global_position = _tip.global_position
+	_spot.global_rotation = Vector3(pitch, yaw, 0)
+	if _lens_mat:
+		_lens_mat.emission = Color(1.0, 0.92, 0.75)
+		_lens_mat.emission_energy_multiplier = 3.0 if light_on else 0.0
+
+	# --- шаги
+	if visible and alive and not hidden_in_wardrobe and _speed > 0.6:
 		_step -= delta
 		if _step <= 0.0:
 			_step = STEP_RUN if sprint else (STEP_CROUCH if crouch else STEP_WALK)
 			_footstep()
 	else:
 		_step = 0.12
+
+
+func _locomotion() -> void:
+	var s := _speed
+	if crouch:
+		if s > 0.25:
+			_play("crouch_walk", BLEND, clampf(s / ANIM_CROUCH_SPEED, 0.5, 2.0))
+		else:
+			_play("crouch_idle")
+	elif s > 3.0 or (sprint and s > 1.5):
+		_play("run", BLEND, clampf(s / ANIM_RUN_SPEED, 0.7, 1.8))
+	elif s > 0.3:
+		_play("walk", BLEND, clampf(s / ANIM_WALK_SPEED, 0.5, 1.9))
+	else:
+		_play("idle")
+	if _cur in ["idle", "crouch_idle"]:
+		_anim.speed_scale = 1.0
 
 
 func _footstep() -> void:

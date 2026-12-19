@@ -43,39 +43,29 @@ func _ready() -> void:
 	var red := StandardMaterial3D.new()
 	red.albedo_color = Color(0.7, 0.08, 0.05)
 	red.roughness = 0.4
-	var yellow := StandardMaterial3D.new()
-	yellow.albedo_color = Color(0.9, 0.72, 0.1)
-	yellow.roughness = 0.5
 
-	# Корпус щитка, внутренняя панель и открытая дверца.
-	_box(self, Vector3(0.56, 0.76, 0.14), Vector3(0, 1.35, 0.07), steel)
-	_box(self, Vector3(0.48, 0.68, 0.01), Vector3(0, 1.35, 0.142), dark)
-	var door_pivot := Node3D.new()
-	door_pivot.position = Vector3(-0.28, 1.35, 0.145)
-	door_pivot.rotation.y = deg_to_rad(-115.0)
-	add_child(door_pivot)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.4, 0.43, 0.4)
-	paint.roughness = 0.75
-	paint.metallic = 0.15
-	paint.albedo_texture = steel.albedo_texture
-	paint.uv1_triplanar = true
-	_box(door_pivot, Vector3(0.56, 0.76, 0.015), Vector3(0.28, 0, 0), paint)
-	# Жёлто-чёрная предупреждающая полоса.
-	for i in 5:
-		_box(self, Vector3(0.09, 0.05, 0.004), Vector3(-0.2 + i * 0.1, 1.78, 0.142), yellow if i % 2 == 0 else dark)
+	# Корпус, начинка (DIN-рейки, автоматы, провода), табличка и дверца — модель
+	# из Blender (tools/blender/prop_models.py). Дверца распахнута влево и лежит
+	# почти вдоль стены, чтобы не лезть в лицо игроку.
+	var model := Models.make("breaker_box")
+	add_child(model)
+	var door := Models.part(model, "Door")
+	if door:
+		door.position = Vector3(-0.28, 1.35, 0.145)
+		door.rotation.y = deg_to_rad(-168.0)
 
 	# Рычаг рубильника.
+	# Рычаг ходит снаружи, перед корпусом: вниз — выкл., вверх — вкл.
 	_lever = Node3D.new()
-	_lever.position = Vector3(0.1, 1.3, 0.16)
-	_lever.rotation.x = deg_to_rad(40.0)
+	_lever.position = Vector3(0.1, 1.3, 0.19)
+	_lever.rotation.x = deg_to_rad(140.0)
 	add_child(_lever)
 	_box(self, Vector3(0.12, 0.16, 0.05), Vector3(0.1, 1.3, 0.165), dark)
 	_box(_lever, Vector3(0.03, 0.22, 0.03), Vector3(0, 0.11, 0.0), steel)
 	_box(_lever, Vector3(0.09, 0.045, 0.045), Vector3(0, 0.23, 0.0), red)
 
 	# Гнездо предохранителя.
-	_box(self, Vector3(0.1, 0.18, 0.04), Vector3(-0.12, 1.3, 0.16), dark)
+	_box(self, Vector3(0.1, 0.18, 0.04), Vector3(-0.12, 1.12, 0.16), dark)
 	_fuse_mesh = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.02
@@ -87,7 +77,7 @@ func _ready() -> void:
 	fm.metallic = 0.3
 	fm.roughness = 0.3
 	_fuse_mesh.material_override = fm
-	_fuse_mesh.position = Vector3(-0.12, 1.3, 0.18)
+	_fuse_mesh.position = Vector3(-0.12, 1.12, 0.18)
 	_fuse_mesh.visible = false
 	add_child(_fuse_mesh)
 
@@ -103,24 +93,24 @@ func _ready() -> void:
 	var lamp := MeshInstance3D.new()
 	lamp.mesh = sphere
 	lamp.material_override = _lamp_mat
-	lamp.position = Vector3(0.18, 1.6, 0.16)
+	lamp.position = Vector3(0.22, 1.71, 0.15)
 	add_child(lamp)
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(1.0, 0.2, 0.08)
 	_glow.light_energy = 0.12
 	_glow.omni_range = 0.9
 	_glow.light_specular = 0.0
-	_glow.position = Vector3(0.18, 1.6, 0.3)
+	_glow.position = Vector3(0.22, 1.71, 0.3)
 	add_child(_glow)
 
 	var title := Label3D.new()
 	title.text = tr("LBL_BREAKER")
 	title.font = OSWALD
-	title.font_size = 48
-	title.pixel_size = 0.0012
-	title.modulate = Color(0.85, 0.82, 0.7)
+	title.font_size = 64
+	title.pixel_size = 0.00085
+	title.modulate = Color(0.06, 0.05, 0.03)
 	title.outline_size = 0
-	title.position = Vector3(0, 1.86, 0.15)
+	title.position = Vector3(0.03, 1.83, 0.0135)
 	title.shaded = true
 	add_child(title)
 
@@ -131,7 +121,7 @@ func _ready() -> void:
 	_label_fuse.pixel_size = 0.001
 	_label_fuse.modulate = Color(1.0, 0.35, 0.25)
 	_label_fuse.outline_size = 0
-	_label_fuse.position = Vector3(-0.12, 1.16, 0.15)
+	_label_fuse.position = Vector3(0, 0.91, 0.15)
 	_label_fuse.visible = needs_fuse
 	add_child(_label_fuse)
 
@@ -194,7 +184,7 @@ func interact(player: Node) -> void:
 	is_on = true
 	Audio.play_3d("el_breaker_lever", global_position + Vector3(0, 1.3, 0.2), self, 0.0)
 	var tw := create_tween()
-	tw.tween_property(_lever, "rotation:x", deg_to_rad(-40.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(_lever, "rotation:x", deg_to_rad(40.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		Audio.play_3d("lowFrequency_explosion_001", global_position + Vector3(0, 1.5, 0), self, -4.0, 0.7)
 		Audio.play_3d("el_lights_on", global_position + Vector3(0, 2.4, 0), self, -2.0, 1.0, 45.0)

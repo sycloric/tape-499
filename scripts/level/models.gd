@@ -22,6 +22,7 @@ const SCENES := {
 	# Коробки (исходник — tools/blender/prop_models.py)
 	"crate_closed": preload("res://assets/models/crate_closed.glb"),
 	"crate_open": preload("res://assets/models/crate_open.glb"),
+	"breaker_box": preload("res://assets/models/breaker_box.glb"),
 	# Лавка Отто (исходник — tools/blender/shop_models.py)
 	"shop_booth": preload("res://assets/models/shop_booth.glb"),
 	"shop_lamp": preload("res://assets/models/shop_lamp.glb"),

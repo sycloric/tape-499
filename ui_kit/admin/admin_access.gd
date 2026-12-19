@@ -40,12 +40,17 @@ static var _granted := false
 static var _reason := ""
 
 
-## Есть ли допуск у этой копии игры (результат кешируется).
+## Допуск: игра пройдена хотя бы раз (финальный босс побеждён, выход найден)
+## или это отладочная сборка / запуск из редактора (для разработчика).
 static func granted() -> bool:
-	if not _checked:
-		_checked = true
-		_granted = _check()
-	return _granted
+	if OS.is_debug_build():
+		_reason = "debug"
+		return true
+	if bool(Game.get("admin_unlocked")):
+		_reason = "unlocked"
+		return true
+	_reason = ""
+	return false
 
 
 ## Почему дан допуск: "debug", "arg", "key" или "" (нет допуска).
@@ -58,8 +63,9 @@ static func reason() -> String:
 static func enabled() -> bool:
 	if not granted():
 		return false
-	var s := _settings()
-	return s != null and bool(s.call("get_value", SETTING))
+	if OS.is_debug_build():
+		return true  # разработчику — без переключателя
+	return bool(Settings.get_value(SETTING))
 
 
 ## Можно ли открыть панель прямо сейчас: допуск, включено в настройках и,
@@ -91,7 +97,9 @@ static func hash_key(text: String) -> String:
 ## Ставит админ-панель в корень дерева (один раз). Узел живёт во всех сценах.
 ## Без допуска ничего не делает, так что вызывать можно всегда.
 static func install(tree: SceneTree) -> void:
-	if tree == null or not granted():
+	# Узел ставим всегда: допуск может появиться посреди сессии (после титров).
+	# Открывается панель только когда can_use() — пройдено и включено.
+	if tree == null:
 		return
 	if tree.root.get_node_or_null("AdminPanel") != null:
 		return

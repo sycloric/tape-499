@@ -1,6 +1,6 @@
 # TAPE 499 / ПЛЁНКА 499
 
-**RINOX STUDIO** · хоррор от первого лица · Godot 4.8 · Windows / Linux · RU / EN · бета v0.2
+**RINOX STUDIO** · хоррор от первого лица · Godot 4.8 · Windows / Linux · RU / EN · бета v0.3
 
 ![Главное меню](docs/screenshots/menu.png)
 

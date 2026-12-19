@@ -443,8 +443,8 @@ func _build_game(p: VBoxContainer) -> void:
 	_group(p, "SET_GRP_ACCESS")
 	_check(p, "reduce_flashing", "SET_REDUCE_FLASHING")
 	_note(p, tr("SET_REDUCE_FLASHING_HINT"))
-	# Админ-панель: строка только у копий с допуском (отладка, --admin, admin.key).
-	if AdminAccess.granted():
+	# Админ-панель: переключатель появляется после первого прохождения игры.
+	if Game.admin_unlocked:
 		_group(p, "ADM_SET_GROUP")
 		_check(p, AdminAccess.SETTING, "ADM_SET_TOGGLE")
 		_note(p, tr("ADM_SET_HINT"), Color(UIStyle.SIGNAL_RED, 0.85))

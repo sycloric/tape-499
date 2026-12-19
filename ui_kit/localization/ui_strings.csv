@@ -158,9 +158,9 @@ ADM_LOG_HOST_ONLY,Admin commands work only on the host,Команды админ
 ADM_LOG_HELP,Commands: %s,Команды: %s
 ADM_LOG_PAUSED,Game paused while the panel is open,"Игра на паузе, пока панель открыта"
 ADM_LOG_UNPAUSED,Game keeps running while the panel is open,"Игра идёт, пока панель открыта"
-ADM_SET_GROUP,Debug,Отладка
+ADM_SET_GROUP,Admin panel,Админ-панель
 ADM_SET_TOGGLE,Admin panel (Insert),Админ-панель (Insert)
-ADM_SET_HINT,Testing tool: Insert opens cheats and debug commands. Not part of normal play.,Инструмент для тестов: Insert открывает читы и отладочные команды. Не для обычной игры.
+ADM_SET_HINT,Unlocked for finishing the game: Insert opens cheats and debug commands. Online it works only for the room leader.,Открыта за прохождение игры: Insert открывает читы и отладочные команды. В онлайне работает только у лидера комнаты.
 ADM_K_HIDE,List,Список
 ADM_LOG_HELP_USAGE,Type a command name + value (door 120). Hover a row to see its name. help <word> finds commands.,Пиши имя команды и значение (door 120). Имя видно в подсказке строки. help <слово> найдёт команды.
 ADM_GOD,God mode,Бессмертие

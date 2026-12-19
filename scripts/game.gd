@@ -10,6 +10,7 @@ const NVG_DRAIN := 1.1    ## Процентов заряда ПНВ в секу�
 
 var player: Player
 var hud: GameHud
+var hand: HandItem
 var vhs: VhsLayer
 var pause_menu: PauseMenu
 var nvg_layer: NvgLayer
@@ -87,6 +88,13 @@ func _ready() -> void:
 	hud = GameHud.new()
 	add_child(hud)
 	hud.bind_player(player)
+	hand = HandItem.new()
+	hand.flashlight = player.get_node_or_null("Head/Camera3D/Flashlight")
+	hand.player = player
+	player.get_node("Head/Camera3D").add_child(hand)
+	hud.hotbar.selected_changed.connect(func(_i): _refresh_hand())
+	Game.inventory_changed.connect(_refresh_hand)
+	_refresh_hand.call_deferred()
 	nvg_layer = NvgLayer.new()
 	add_child(nvg_layer)
 	vhs = VhsLayer.new()
@@ -409,7 +417,7 @@ func _cancel_lockpick() -> void:
 
 
 func hide_in(w: Wardrobe) -> void:
-	if _hide_busy or player.hidden:
+	if _hide_busy or player.hidden or w.taken_by_remote:
 		return
 	# В этом шкафу кто-то живёт.
 	if w.has_meta("tenant") and is_instance_valid(w.get_meta("tenant")) and not has_meta("admin_freeze"):  # админ-панель: заморозка
@@ -507,6 +515,9 @@ func _monster_tick() -> void:
 	if current.index < 6 or current.is_safe():
 		return
 	_doors_since += 1
+	# Монстр приходит только туда, где есть где спрятаться.
+	if current.wardrobes.filter(func(w): return is_instance_valid(w)).is_empty():
+		return
 	if _doors_since < _next_monster or _busy_monster():
 		return
 	_doors_since = 0
@@ -980,3 +991,14 @@ func _on_boss_won(kind: String) -> void:
 		if is_instance_valid(b):
 			b.queue_free()
 		_update_music())
+
+
+## Что держит игрок: слот 1 — фонарик, иначе выбранная вещь из рюкзака.
+func _refresh_hand() -> void:
+	if hand == null or hud == null or hud.hotbar == null:
+		return
+	var id := hud.hotbar.selected_item_id()
+	if hud.hotbar.selected == 0 or id.begins_with("flashlight"):
+		hand.hold("flashlight")
+	else:
+		hand.hold(id)

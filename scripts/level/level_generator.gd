@@ -240,11 +240,13 @@ func _build_chamber(c: Chamber) -> void:
 	for bd in back_doors:
 		g.hole_jambs("wall", bd[0], DOOR_W, DOOR_H, c.z_back)
 
-	# Коллизия задней стены: проём только у настоящей двери.
+	# Коллизия задней стены: проёмы у всех дверей. За ложной дверью — тонкая
+	# стенка позади полотна: дверь можно открыть (за ней Подменыш), но пройти нельзя.
 	var real_holes := []
 	for bd in back_doors:
-		if not bd[1]:
-			real_holes.append(bd[0])
+		real_holes.append(bd[0])
+		if bd[1]:
+			g.collider(Vector3(bd[0], DOOR_H * 0.5, c.z_back - T * 0.5 - 0.03), Vector3(DOOR_W, DOOR_H, 0.06))
 	var wx0 := minf(c.x0, next.x0 if next else c.x0) - T
 	var wx1 := maxf(c.x1, next.x1 if next else c.x1) + T
 	_wall_collision(g, wx0, wx1, c.z_back, real_holes)
@@ -313,6 +315,9 @@ func _build_chamber(c: Chamber) -> void:
 		_add_furniture(c, pillars, used, keep_clear)
 	elif c.kind == Chamber.Kind.START and not menu_mode:
 		_add_furniture(c, pillars, used, keep_clear, 1, 1)
+	# Каждая вторая комната — 2–3 шкафа (в одном шкафу прячется только один игрок).
+	if not menu_mode and not first and not c.is_safe() and c.index % 2 == 0:
+		_add_wardrobes(c, pillars, used, rng.randi_range(2, 3) - c.wardrobes.size())
 
 	_add_lamps(c, pillars)
 	PuzzleRooms.build_side_rooms(self, g, c, side_rooms)
@@ -634,6 +639,20 @@ func _add_furniture(c: Chamber, pillars: Array, used: Dictionary, keep: Array, w
 			var ns: Nightstand = open_ones[rng.randi_range(0, open_ones.size() - 1)]
 			var d := rng.randi_range(0, 1)
 			ns.contents[d] = [{"id": "key", "amount": 1}]
+
+
+## Добавляет до count шкафов вдоль боковых стен (сколько поместится).
+func _add_wardrobes(c: Chamber, pillars: Array, used: Dictionary, count: int) -> void:
+	for i in count:
+		var s := _wall_spot(c, pillars, used, false, Wardrobe.W + 0.3)
+		if not s["ok"]:
+			return
+		var wd := Wardrobe.new()
+		var inward := 1.0 if s["left"] else -1.0
+		wd.position = Vector3(s["x"] + inward * (Wardrobe.D * 0.5 + 0.02), 0, s["z"])
+		wd.rotation.y = PI * 0.5 if s["left"] else -PI * 0.5
+		c.add_child(wd)
+		c.wardrobes.append(wd)
 
 
 func _roll_loot(locked: bool, zone: int) -> Array:

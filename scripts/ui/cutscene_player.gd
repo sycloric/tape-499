@@ -6,11 +6,13 @@ extends CanvasLayer
 signal finished
 
 const DIR := "res://assets/cutscenes/"
+const SCENE_DIR := "res://scenes/cutscenes/"   ## Катсцены «в движке»: <имя>.tscn с сигналом finished.
 const SKIP_HOLD := 0.8
 
 var cutscene := "intro"
 var caption := ""          ## Подпись внизу (ключ строки), необязательно.
 var _video: VideoStreamPlayer
+var _scene: Node
 var _hold := 0.0
 var _skip_bar: ColorRect
 var _skip_label: Label
@@ -18,7 +20,7 @@ var _done := false
 
 
 static func exists(name: String) -> bool:
-	return ResourceLoader.exists(DIR + name + ".ogv")
+	return ResourceLoader.exists(SCENE_DIR + name + ".tscn") or ResourceLoader.exists(DIR + name + ".ogv")
 
 
 func _ready() -> void:
@@ -31,21 +33,29 @@ func _ready() -> void:
 	bg.color = Color.BLACK
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_video = VideoStreamPlayer.new()
-	_video.stream = load(DIR + cutscene + ".ogv")
-	_video.expand = true
-	_video.bus = &"SFX"
-	_video.volume_db = 0.0
-	add_child(_video)
-	Settings.center_43(_video) # видео 4:3 не растягиваем на широкий экран
-	_video.finished.connect(_finish)
-	_video.play()
-	# Страховка: если видео застряло (нет звуковой карты, слабый ПК), катсцена
-	# всё равно закончится чуть позже своей длины.
-	var length := _video.get_stream_length()
-	if length <= 0.0:
-		length = 12.0
-	get_tree().create_timer(length + 1.5, true, false, true).timeout.connect(_finish)
+	if ResourceLoader.exists(SCENE_DIR + cutscene + ".tscn"):
+		# Сцена в движке (например, вступление в лесу): сама шлёт finished.
+		_scene = (load(SCENE_DIR + cutscene + ".tscn") as PackedScene).instantiate()
+		add_child(_scene)
+		_scene.finished.connect(_finish)
+		var sl := float(_scene.get("length")) if _scene.get("length") != null else 60.0
+		get_tree().create_timer(sl + 5.0, true, false, true).timeout.connect(_finish)
+	else:
+		_video = VideoStreamPlayer.new()
+		_video.stream = load(DIR + cutscene + ".ogv")
+		_video.expand = true
+		_video.bus = &"SFX"
+		_video.volume_db = 0.0
+		add_child(_video)
+		Settings.center_43(_video) # видео 4:3 не растягиваем на широкий экран
+		_video.finished.connect(_finish)
+		_video.play()
+		# Страховка: если видео застряло (нет звуковой карты, слабый ПК), катсцена
+		# всё равно закончится чуть позже своей длины.
+		var length := _video.get_stream_length()
+		if length <= 0.0:
+			length = 12.0
+		get_tree().create_timer(length + 1.5, true, false, true).timeout.connect(_finish)
 	# Та же VHS-плёнка, что и в игре, поверх видео.
 	var vhs := VhsLayer.new()
 	vhs.layer = layer + 1
@@ -78,7 +88,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _done or _video == null:
+	if _done or (_video == null and _scene == null):
 		return
 	var held := Input.is_action_pressed("interact") or Input.is_action_pressed("pause") or Input.is_action_pressed("jump")
 	_hold = _hold + delta if held else maxf(_hold - delta * 2.0, 0.0)

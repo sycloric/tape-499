@@ -103,6 +103,10 @@ func _build_roll() -> void:
 	_counters.append(_strip.add_counter("UI_TIME_ON_TAPE", int(Game.total_time), 0, UIStyle.BONE, true))
 	_counters.append(_strip.add_counter("UI_DEATHS", Game.deaths, 3, UIStyle.SIGNAL_RED))
 	_space(56)
+	if Game.just_unlocked_admin:
+		_center_label(UIStyle.title_label(tr("END_ADMIN_UNLOCKED"), 20, UIStyle.PHOSPHOR), 760)
+		_center_label(UIStyle.title_label(tr("END_ADMIN_UNLOCKED_HINT"), 15, UIStyle.BONE_DIM), 760)
+		_space(46)
 
 	_roll.add_child(_Section.new("CH-02", "CREDITS_TITLE"))
 	_space(6)

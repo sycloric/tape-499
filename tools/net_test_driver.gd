@@ -92,6 +92,8 @@ func cur() -> int:
 
 func remote_rooms() -> Array:
 	var out := []
+	if Net.session == null:
+		return out
 	for id in Net.session.puppets:
 		out.append(Net.session.puppets[id].room)
 	return out
@@ -241,15 +243,21 @@ func _host() -> void:
 	await shot("room3")
 	# Шаг 4: монстры. Сначала все прячутся в шкафы.
 	await wait(2.0)
+	await wait(1.0)
 	var w := _free_wardrobe(c3)
 	if w:
 		game.hide_in(w)
 		await wait(1.0)
+	else:
+		# Шкафов меньше, чем игроков: в одном шкафу только один, хосту места нет.
+		say("no free wardrobe for host (%d wardrobes) - god for this step" % c3.wardrobes.size())
+		AdminState.god = true
 	game.spawn_monster("draft")
 	ok("draft spawned (host)", game._monster != null)
 	await wait_for(func(): return game._monster == null, 25.0)
 	await wait(1.0)
 	ok("host survived draft in wardrobe", not Net.session.local_dead and not game._dead)
+	AdminState.god = false
 	if game.player.hidden:
 		game._leave_wardrobe()
 	await wait(1.5)
@@ -326,7 +334,7 @@ func _host() -> void:
 
 func _free_wardrobe(c: Chamber) -> Wardrobe:
 	for w in c.wardrobes:
-		if not w.occupied:
+		if is_instance_valid(w) and not w.occupied and not w.taken_by_remote:
 			return w
 	return null
 
