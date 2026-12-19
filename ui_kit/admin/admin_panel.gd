@@ -11,6 +11,8 @@ extends CanvasLayer
 ##   int    -> поле с − / + и ПУСК;  choice -> список и ПУСК.
 ## Поиск в шапке ищет по всем вкладкам. Внизу журнал действий и строка команд:
 ## «god», «door 120», «give coins 500», «help», «clear».
+## В онлайне под шапкой строка КОМУ: себе, всем или одному игроку (клавиша T).
+## В консоли то же самое: «god @all», «coins 100 @Ник», «heal @me».
 ##
 ## Пока панель открыта: курсор виден, игровой ввод съедается, игра идёт дальше
 ## (чтобы смотреть на вызванных монстров), если не включено «Пауза игры».
@@ -62,6 +64,8 @@ var _list_box: Control
 var _count: Label
 var _search: LineEdit
 var _pause_tg: OsdToggle
+var _to_row: HBoxContainer
+var _to_sig := ""
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _empty: Label
@@ -124,6 +128,7 @@ func open() -> void:
 	_closing = false
 	_open = true
 	_ensure_built()
+	_refresh_targets()
 	_refresh_values(true)
 	visible = true
 	_root.visible = true
@@ -210,6 +215,7 @@ func _process(delta: float) -> void:
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.4
+		_refresh_targets()
 		_refresh_values(false)
 
 
@@ -270,6 +276,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_step_tab(1)
 			return
+		KEY_T:
+			if Net.active:
+				get_viewport().set_input_as_handled()
+				_step_target()
+				return
 		KEY_SLASH, KEY_QUOTELEFT:
 			get_viewport().set_input_as_handled()
 			_cmd.grab_focus()
@@ -409,6 +420,13 @@ func _build() -> void:
 		log_line(tr("ADM_LOG_PAUSED") if on else tr("ADM_LOG_UNPAUSED"), "info"))
 	head.add_child(_pause_tg)
 
+	# --- онлайн: кому применять
+	_to_row = HBoxContainer.new()
+	_to_row.add_theme_constant_override("separation", 6)
+	_to_row.custom_minimum_size.y = 24
+	vb.add_child(_to_row)
+	_to_sig = "-"
+
 	# --- вкладки и счётчик
 	var tabs_row := HBoxContainer.new()
 	_tabs_row = tabs_row
@@ -480,9 +498,76 @@ func _build() -> void:
 	cmd_row.add_child(_hint(["/"], "ADM_K_CMD"))
 	cmd_row.add_child(_hint(["H"], "ADM_K_HIDE"))
 
+	_refresh_targets()
 	_panel.visible = false
 	if _log.is_empty():
 		log_line(tr("ADM_LOG_READY") % AdminRegistry.all().size(), "info")
+
+
+## Строка КОМУ: себе, всем и каждый напарник. Вне онлайна скрыта.
+func _refresh_targets() -> void:
+	if not _built or _to_row == null:
+		return
+	var ids := []
+	if Net.active:
+		for id in Net.peers:
+			if id != Net.my_id:
+				ids.append(id)
+		ids.sort()
+	if AdminRegistry.target > 0 and not ids.has(AdminRegistry.target):
+		AdminRegistry.target = AdminRegistry.TO_ME   # игрок вышел
+	var sig := "%s %d" % [Net.active, AdminRegistry.target]
+	for id in ids:
+		sig += " %d:%s" % [id, Net.nick_of(id)]
+	if sig == _to_sig:
+		return
+	_to_sig = sig
+	_to_row.visible = Net.active
+	_list_box.custom_minimum_size.y = ROW_H * 12 - (30.0 if Net.active else 0.0)
+	for ch in _to_row.get_children():
+		ch.queue_free()
+	if Net.active:
+		var cap := UIStyle.osd_label(tr("ADM_TO").to_upper() + " ›", 13, UIStyle.AMBER, true)
+		cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_to_row.add_child(cap)
+		_to_row.add_child(_Chip.new(self, AdminRegistry.TO_ME, tr("ADM_TO_ME"), Net.player_color(Net.my_id)))
+		_to_row.add_child(_Chip.new(self, AdminRegistry.TO_ALL, tr("ADM_TO_ALL"), UIStyle.AMBER))
+		for id in ids:
+			_to_row.add_child(_Chip.new(self, id, Net.nick_of(id), Net.player_color(id)))
+		_to_row.add_child(_hint(["T"], "ADM_K_TO"))
+	if _tabbar and _list:
+		var keep := _scroll.scroll_vertical
+		_show_list()
+		_scroll.set_deferred("scroll_vertical", keep)
+
+
+func set_target(id: int) -> void:
+	AdminRegistry.target = id
+	UIStyle.sfx("tick")
+	_refresh_targets()
+
+
+func _step_target() -> void:
+	var ids := []
+	for id in Net.peers:
+		if id != Net.my_id:
+			ids.append(id)
+	ids.sort()
+	ids = [AdminRegistry.TO_ME, AdminRegistry.TO_ALL] + ids
+	set_target(ids[(ids.find(AdminRegistry.target) + 1) % ids.size()])
+
+
+## «@all», «@me», «@ник» (можно начало ника). null — нет такого игрока.
+func _parse_target(t: String) -> Variant:
+	var q := t.to_lower()
+	if q in ["all", "все", "всем"]:
+		return AdminRegistry.TO_ALL
+	if q in ["me", "я", "себе"]:
+		return AdminRegistry.TO_ME
+	for id in Net.peers:
+		if q != "" and Net.nick_of(id).to_lower().begins_with(q):
+			return AdminRegistry.TO_ME if id == Net.my_id else id
+	return null
 
 
 ## Свернуть / развернуть панель (H).
@@ -663,6 +748,8 @@ func _typing() -> bool:
 
 func _cmd_name(c: Dictionary) -> String:
 	var n := str(c.get("name", ""))
+	if c.has("name_other") and AdminRegistry.is_remote(str(c["id"])):
+		n = str(c["name_other"])
 	return tr(n) if n != "" else str(c.get("id", "?"))
 
 
@@ -693,6 +780,9 @@ func execute(c: Dictionary, value = null) -> bool:
 			msg += " · " + str(value)
 		"choice":
 			msg += " · " + _option_name(c, str(value))
+	if Net.active:
+		var one := AdminRegistry.scope_of(str(c["id"])) == "one"
+		msg += "  → " + (AdminRegistry.target_name() if one else tr("ADM_ROOM_WIDE"))
 	log_line("✓ " + msg, "ok")
 	_refresh_t = 0.05
 	return true
@@ -701,6 +791,8 @@ func execute(c: Dictionary, value = null) -> bool:
 ## Опасная команда (danger): первое нажатие — «ТОЧНО?», второе — выполнить.
 func confirm_danger(c: Dictionary, value = null) -> bool:
 	var id := str(c["id"])
+	if Net.active:
+		id += "@%d" % AdminRegistry.target   # сменили игрока — спросить заново
 	if _pending_id == id and _pending_t > 0.0:
 		_pending_id = ""
 		_pending_t = 0.0
@@ -713,7 +805,7 @@ func confirm_danger(c: Dictionary, value = null) -> bool:
 
 
 func is_armed(id: String) -> bool:
-	return _pending_id == id and _pending_t > 0.0
+	return _pending_id.get_slice("@", 0) == id and _pending_t > 0.0
 
 
 func _run_hotkey(c: Dictionary) -> void:
@@ -734,7 +826,7 @@ func _run_hotkey(c: Dictionary) -> void:
 func _get_bool(c: Dictionary) -> bool:
 	var g: Callable = c.get("get", Callable())
 	if g.is_valid() and (AdminRegistry.game() != null or not bool(c.get("game_only", true))):
-		return bool(g.call())
+		return bool(AdminRegistry.shown_value(c))
 	return false
 
 
@@ -768,6 +860,20 @@ func _on_cmd_key(ev: InputEvent) -> void:
 
 
 func _console(line: String) -> bool:
+	# «команда @кому»: только для этой строки.
+	var at := line.rfind("@")
+	if at >= 0 and Net.active:
+		var who := line.substr(at + 1).strip_edges()
+		var to = _parse_target(who)
+		if to == null:
+			log_line(tr("ADM_LOG_NO_PLAYER") % who, "err")
+			UIStyle.sfx("error")
+			return false
+		var was := AdminRegistry.target
+		AdminRegistry.target = to
+		var ok := _console(line.substr(0, at))
+		AdminRegistry.target = was
+		return ok
 	var words := line.strip_edges().split(" ", false)
 	if words.is_empty():
 		return false
@@ -1220,6 +1326,10 @@ class _CmdRow extends HBoxContainer:
 			_hint.add_theme_color_override("font_color", Color(UIStyle.AMBER, 0.6))
 			return
 		var hk := str(cmd.get("hint", ""))
+		if Net.active and AdminRegistry.scope_of(str(cmd["id"])) != "one":
+			_hint.text = "· " + tr("ADM_ROOM_WIDE")
+			_hint.add_theme_color_override("font_color", Color(UIStyle.AMBER, 0.6))
+			return
 		_hint.text = tr(hk) if hk != "" else "› " + panel._alias(str(cmd["id"]))
 		_hint.add_theme_color_override("font_color", Color(UIStyle.BONE_DIM, 0.75 if hk != "" else 0.45))
 
@@ -1229,7 +1339,7 @@ class _CmdRow extends HBoxContainer:
 		var g: Callable = cmd.get("get", Callable())
 		if not g.is_valid():
 			return
-		var v = g.call()
+		var v = AdminRegistry.shown_value(cmd)
 		_upd = true
 		if _tg:
 			_tg.set_pressed_no_signal(bool(v))
@@ -1238,7 +1348,7 @@ class _CmdRow extends HBoxContainer:
 		elif _opt and (force or not _opt.has_focus()) and v != null:
 			var opts: Array = cmd.get("options", [])
 			for i in opts.size():
-				if str(opts[i].get("id", "")) == str(v):
+				if str(opts[i].get("id", "")) == str(v).trim_suffix(".0"):
 					_opt.select(i)
 		_upd = false
 
@@ -1286,6 +1396,44 @@ class _CmdRow extends HBoxContainer:
 			draw_rect(Rect2(0, 1, size.x * e, size.y - 2), Color(UIStyle.BONE, 0.05 * e))
 			var c := UIStyle.SIGNAL_RED if bool(cmd.get("danger", false)) else UIStyle.AMBER
 			draw_rect(Rect2(0, 5, 3, size.y - 10), Color(c, e))
+
+
+## Кнопка выбора игрока в строке КОМУ.
+class _Chip extends Button:
+	var panel: AdminPanel
+	var pid := 0
+	var label := ""
+	var color := Color.WHITE
+
+	func _init(p: AdminPanel, id: int, t: String, col: Color) -> void:
+		panel = p
+		pid = id
+		label = t.to_upper()
+		color = col
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		for s in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(s, UIStyle.empty_box())
+		set_meta("audio_wired", true)
+		var w := UIStyle.mono(true).get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		custom_minimum_size = Vector2(clampf(w + 32.0, 60.0, 156.0), 24)
+		pressed.connect(func(): panel.set_target(pid))
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var on := AdminRegistry.target == pid
+		var r := Rect2(Vector2.ZERO, size)
+		var hot := is_hovered() or has_focus()
+		draw_rect(r, color if on else Color(UIStyle.INK, 0.6))
+		draw_rect(r.grow(-0.5), Color(color, 1.0 if hot or on else 0.35), false, 1.0)
+		if not on:
+			draw_rect(Rect2(8, size.y * 0.5 - 3, 6, 6), color)
+		var f := UIStyle.mono(true)
+		var x := 10.0 if on else 20.0
+		draw_string(f, Vector2(x, size.y * 0.5 + 4.7), AdminPanel._fit(f, label, 13, size.x - x - 6.0),
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 4.0, 13, UIStyle.INK if on else UIStyle.BONE)
 
 
 ## Маленькая квадратная кнопка − / +.

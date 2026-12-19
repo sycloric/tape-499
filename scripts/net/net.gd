@@ -25,12 +25,9 @@ signal roster_changed                  ## Старое имя lobby_changed (с�
 signal status_changed(text: String, is_error: bool)
 signal state_changed
 signal invited(rid: int, room_name: String, from_nick: String)
-## Команда админ-панели дошла до лидера (или пришла от лидера ко всем).
-## Подписывается админ-панель; выполняет то, что надо (см. admin()).
-signal admin_command(cmd: String, args: Dictionary, from_id: int)
 
-const PROTOCOL := 4                 ## Меняй, когда меняются сетевые сообщения.
-const BUILD := "499-0.4"   ## Сборки с разным BUILD не пускают друг друга.
+const PROTOCOL := 5                 ## Меняй, когда меняются сетевые сообщения.
+const BUILD := "499-0.5"   ## Сборки с разным BUILD не пускают друг друга.
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 4              ## В одной комнате.
 const MAX_ON_SERVER := 24           ## Всего на сервере.
@@ -325,6 +322,7 @@ func _emit_lobby() -> void:
 
 ## После совместного забега вернуть одиночное сохранение как было.
 func _restore_single_player() -> void:
+	AdminAccess.online_over()
 	Game._reset_run()
 	Game.run_active = false
 	Game.checkpoint = {}
@@ -639,10 +637,6 @@ func _m_local(from: int, t: String, d: Variant) -> void:
 		"snap":
 			if is_leader():
 				_store_snap(str(dd.get("nick", "")), dd.get("cp", {}))
-		"admin":
-			# Команда админ-панели: лидеру от игрока или всем от лидера.
-			if peers.has(from) or from == my_id:
-				admin_command.emit(str(dd.get("cmd", "")), dd.get("args", {}), from)
 		_:
 			_game_msg(from, t, d)
 
@@ -792,10 +786,11 @@ func host_start(continue_save := false) -> void:
 
 ## Перезапуск прямо в забеге: лидер начинает новый забег с двери 000, вся
 ## комната остаётся вместе (через лобби не идём). Пауза и экран смерти.
-func restart_run() -> void:
+## from_save — не с начала, а с сохранения комнаты.
+func restart_run(from_save := false) -> void:
 	if not active or not is_leader():
 		return
-	_to_server("room_start", _make_start(false))
+	_to_server("room_start", _make_start(from_save))
 
 
 func _make_start(continue_save: bool) -> Dictionary:
@@ -893,32 +888,6 @@ func report_door(n: int) -> void:
 		_to_server("room_door", {"n": n})
 
 
-# ------------------------------------------------------------ админ-панель
-
-## Точка входа для админ-панели в онлайне. Команду выполняет лидер комнаты:
-## отдал её лидер (или одиночная игра) — сигнал admin_command приходит сразу
-## у него; обычный игрок — команда уходит лидеру, сигнал приходит у лидера.
-## Лидер может разослать результат всем через admin_broadcast(): тогда
-## admin_command придёт у всех игроков комнаты (from_id = лидер).
-## Пример: Net.admin("god", {"on": true}).
-func admin(cmd: String, args := {}) -> void:
-	if not active or is_leader():
-		admin_command.emit(cmd, args, my_id)
-	else:
-		send_to(leader_id(), "admin", {"cmd": cmd, "args": args})
-
-
-## Лидер: разослать команду всем игрокам комнаты (и себе).
-func admin_broadcast(cmd: String, args := {}) -> void:
-	if not active:
-		admin_command.emit(cmd, args, my_id)
-		return
-	if not is_leader():
-		return
-	send("admin", {"cmd": cmd, "args": args})
-	admin_command.emit(cmd, args, my_id)
-
-
 # ------------------------------------------------------------ сохранения
 
 ## Из Game.save_progress() во время совместного забега: одиночное сохранение
@@ -1005,6 +974,32 @@ func intercept_death(monster_id: String) -> bool:
 func monster_spawned(kind: String) -> void:
 	if active and session and is_instance_valid(session) and is_leader():
 		session.host_monster_spawned(kind)
+
+
+## Катсцена на всю комнату. true — её ведёт сеть, у себя запускать не надо.
+func request_cutscene(name: String, key: String) -> bool:
+	if not active or session == null or not is_instance_valid(session):
+		return false
+	session.cuts.request(name, key)
+	return true
+
+
+func wants_cutscene(key: String) -> bool:
+	if not active or session == null or not is_instance_valid(session):
+		return not Game.cutscenes_seen.has(key)
+	return session.cuts.wants(key)
+
+
+## Погиб и смотрит за напарниками.
+func is_spectating() -> bool:
+	return active and session != null and is_instance_valid(session) and session.local_dead
+
+
+## Админ-панель перестраивает уровень у всей комнаты: before — старый уже
+## убран, новый ещё не построен; after — игроки стоят в новой комнате.
+func world_rebuild(before: bool) -> void:
+	if active and session and is_instance_valid(session):
+		session.world_rebuild(before)
 
 
 func tenant_placed(w: Node) -> void:

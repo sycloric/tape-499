@@ -23,6 +23,13 @@ var _bar_fill: ColorRect
 var _bar_label: Label
 var _shake := 0.0
 var _over := false
+var _meter_root: Control
+var _meter_fill: ColorRect
+var _meter_label: Label
+var _main_text := ""         ## Постоянная цель (подсказки её временно заменяют).
+var _hint_t := 0.0
+var _safe_t := 0.0           ## Неуязвимость после удара: атаки не складываются.
+var _tick_t := 0.0
 
 
 func _ready() -> void:
@@ -48,6 +55,16 @@ func spawn_transform() -> Transform3D:
 
 
 func _process(delta: float) -> void:
+	_safe_t = maxf(_safe_t - delta, 0.0)
+	if _hint_t > 0.0:
+		_hint_t -= delta
+		if _hint_t <= 0.0 and not _over:
+			_set_text(_main_text)
+	if active and Net.active and authority():
+		_tick_t -= delta
+		if _tick_t <= 0.0:
+			_tick_t = 0.1
+			Net.send("bf", {"e": "tick", "d": tick_state()})
 	if _shake > 0.0 and player:
 		_shake = move_toward(_shake, 0.0, delta * 1.5)
 		player.camera.h_offset = randf_range(-1, 1) * 0.05 * _shake
@@ -73,12 +90,235 @@ func win() -> void:
 
 
 func die(monster_id: String) -> void:
-	if _over or AdminState.god:  # админ-панель: бессмертие — босс не убивает
+	if _over or AdminState.god or not me_alive():  # админ-панель: бессмертие — босс не убивает
 		return
-	_over = true
-	active = false
 	_reset_cam()
 	killed.emit(monster_id)
+	if game == null or game._dead or not Net.active:
+		_over = true
+		active = false
+	# Онлайн: погиб один — бой у остальных продолжается, в том числе
+	# если погиб лидер, который ведёт босса.
+
+
+# ------------------------------------------------------------------ один бой на всю комнату
+
+## Кто решает за босса: одиночный игрок или лидер комнаты.
+func authority() -> bool:
+	return not Net.active or Net.is_leader()
+
+
+func my_id() -> int:
+	return Net.my_id if Net.active else 1
+
+
+func me_alive() -> bool:
+	if game == null or game._dead or game._finished:
+		return false
+	return not (Net.active and Net.session and Net.session.local_dead)
+
+
+## Живые игроки: id → место (в координатах арены).
+func players() -> Dictionary:
+	var out := {}
+	if me_alive():
+		out[my_id()] = player_pos()
+	if Net.active and Net.session:
+		for id in Net.session._alive_ids():
+			var rp = Net.session.puppets.get(id)
+			if is_instance_valid(rp) and rp._have:
+				out[id] = to_local(rp.feet())
+	return out
+
+
+func random_player() -> Variant:
+	var ps := players().values()
+	return null if ps.is_empty() else ps[randi() % ps.size()]
+
+
+## Событие боя: сразу у себя и у всех в комнате.
+func cast(ev: String, d := {}) -> void:
+	on_event(my_id(), ev, d)
+	if Net.active:
+		Net.send("bf", {"e": ev, "d": d})
+
+
+## Просьба к лидеру: он решает и рассылает событие (чтобы двое не взяли одно).
+func ask(ev: String, d := {}) -> void:
+	d["id"] = my_id()
+	if authority():
+		cast(ev, d)
+	else:
+		Net.send_to(Net.leader_id(), "bf", {"e": "ask", "d": {"e": ev, "d": d}})
+
+
+func on_net(from: int, m: Dictionary) -> void:
+	var ev := str(m.get("e", ""))
+	var d: Dictionary = m.get("d", {}) if m.get("d") is Dictionary else {}
+	match ev:
+		"hi":
+			if authority():
+				Net.send_to(from, "bf", {"e": "snap", "d": snapshot()})
+		"tick":
+			if from == Net.leader_id() and not authority():
+				apply_tick(d)
+		"snap":
+			if from == Net.leader_id() and not authority():
+				apply_snapshot(d)
+		_:
+			if active and (from == Net.leader_id() or ev in PLAYER_EVENTS):
+				on_event(from, ev, d)
+
+
+## События, которые может прислать любой игрок (остальные — только лидер).
+const PLAYER_EVENTS := ["bell", "grab", "bite", "room", "ask"]
+
+
+func on_event(_from: int, _ev: String, _d: Dictionary) -> void:
+	pass
+
+
+func tick_state() -> Dictionary:
+	return {}
+
+
+func apply_tick(_d: Dictionary) -> void:
+	pass
+
+
+func snapshot() -> Dictionary:
+	return {}
+
+
+func apply_snapshot(_d: Dictionary) -> void:
+	pass
+
+
+# ------------------------------------------------------------------ удары
+
+## Урон своему игроку. После удара есть передышка. true — попал.
+func hurt(amount: float, push: Vector3, monster_id: String) -> bool:
+	if _safe_t > 0.0 or not active or not me_alive():
+		return false
+	_safe_t = 1.3
+	Game.set_health(Game.health - amount)
+	Audio.play_2d("el_hurt", 0.0)
+	shake(1.0)
+	player.velocity += global_basis * push
+	if Game.health <= 0.0:
+		die(monster_id)
+	return true
+
+
+func heal(amount: float) -> void:
+	if me_alive():
+		Game.set_health(minf(Game.health + amount, Game.MAX_HEALTH))
+
+
+## Позже, но только пока арена жива.
+func after(time: float, what: Callable) -> void:
+	var tw := create_tween()
+	tw.tween_interval(time)
+	tw.tween_callback(what)
+
+
+const WARN := preload("res://shaders/bosses/boss_warn.gdshader")
+
+## Метка на полу: заполняется за time секунд — потом сюда придётся удар.
+func warn(pos: Vector3, size: Vector2, time: float, round_shape := true, col := Color(1.0, 0.16, 0.07), hold := 0.2) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = size
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = WARN
+	m.set_shader_parameter("col", col)
+	m.set_shader_parameter("round_shape", round_shape)
+	m.set_shader_parameter("size", size)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(pos.x, 0.035, pos.z)
+	add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_method(func(v: float): m.set_shader_parameter("progress", v), 0.0, 1.0, time)
+	tw.tween_method(func(v: float): m.set_shader_parameter("fade", v), 1.0, 0.0, hold)
+	tw.tween_callback(mi.queue_free)
+	return mi
+
+
+## Разовый выброс осколков или искр.
+func burst(pos: Vector3, col: Color, count := 40, speed := 5.0, size := 0.07, glow := false) -> void:
+	var p := GPUParticles3D.new()
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 80.0
+	pm.initial_velocity_min = speed * 0.4
+	pm.initial_velocity_max = speed
+	pm.gravity = Vector3(0, -9.0, 0)
+	pm.angular_velocity_min = -400.0
+	pm.angular_velocity_max = 400.0
+	pm.scale_min = 0.4
+	pm.scale_max = 1.5
+	p.process_material = pm
+	var b := BoxMesh.new()
+	b.size = Vector3(size, size * 0.4, size * 1.4)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.6
+	if glow:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = 3.0
+	b.material = m
+	p.draw_pass_1 = b
+	p.amount = count
+	p.lifetime = 1.3
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.visibility_aabb = AABB(Vector3(-6, -4, -6), Vector3(12, 10, 12))
+	p.position = pos
+	add_child(p)
+	p.emitting = true
+	var tw := p.create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_callback(p.queue_free)
+
+
+## Погоня с «резинкой»: далеко — рвётся вперёд, рядом — чуть медленнее бега.
+## gap — сколько метров до ближайшего игрока впереди (меньше нуля — он сзади).
+static func chase_speed(gap: float, slow := 2.2, fast := 5.6) -> float:
+	var v := clampf(slow + (absf(gap) - 3.5) * 0.42, slow, fast)
+	return v if gap >= 0.0 else -v
+
+
+## Материалы моделей по именам: потёртость и неровность поверх цвета.
+static var _mats := {}
+
+static func finish(root: Node, changes := {}) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var base := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if base == null:
+				continue
+			var key := base.resource_name
+			if changes.has(key):
+				mi.set_surface_override_material(i, changes[key])
+				continue
+			if key in ["Eye", "Candle"]:
+				continue
+			if not _mats.has(key):
+				var m := base.duplicate() as StandardMaterial3D
+				m.albedo_texture = preload("res://assets/textures/grime.png")
+				m.albedo_color = base.albedo_color * 1.35
+				m.uv1_triplanar = true
+				m.uv1_scale = Vector3.ONE * 0.7
+				if key in ["Skin", "Bone", "Coat", "CoatDark", "Leather", "Cloth"]:
+					m.normal_enabled = true
+					m.normal_texture = preload("res://assets/textures/paper_normal.png")
+					m.normal_scale = 1.2
+				_mats[key] = m
+			mi.set_surface_override_material(i, _mats[key])
 
 
 func _reset_cam() -> void:
@@ -130,9 +370,66 @@ func _build_hud() -> void:
 	_bar_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.7))
 	_bar_root.add_child(_bar_label)
 	_bar_root.visible = false
+	# вторая шкала: «он тебя видит / слышит»
+	_meter_root = Control.new()
+	_meter_root.position = Vector2(380, 62)
+	_meter_root.size = Vector2(200, 8)
+	box.add_child(_meter_root)
+	var mbg := ColorRect.new()
+	mbg.color = Color(0, 0, 0, 0.7)
+	mbg.size = Vector2(200, 8)
+	_meter_root.add_child(mbg)
+	_meter_fill = ColorRect.new()
+	_meter_fill.position = Vector2(1, 1)
+	_meter_fill.size = Vector2(0, 6)
+	_meter_root.add_child(_meter_fill)
+	_meter_label = Label.new()
+	_meter_label.position = Vector2(-160, 8)
+	_meter_label.size = Vector2(520, 16)
+	_meter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_meter_label.add_theme_font_override("font", PIXEL)
+	_meter_label.add_theme_font_size_override("font_size", 8)
+	_meter_root.add_child(_meter_label)
+	_meter_root.visible = false
+	# деления на шкале босса
+	for i in range(1, 12):
+		var cut := ColorRect.new()
+		cut.color = Color(0, 0, 0, 0.85)
+		cut.size = Vector2(2, 14)
+		cut.visible = false
+		cut.name = "Cut%d" % i
+		_bar_root.add_child(cut)
 
 
+func bar_parts(n: int) -> void:
+	for i in range(1, 12):
+		var cut := _bar_root.get_node("Cut%d" % i) as ColorRect
+		cut.visible = i < n
+		cut.position.x = 400.0 * i / maxi(n, 1) - 1.0
+
+
+func meter(label: String, value: float, col := Color(1.0, 0.75, 0.2)) -> void:
+	_meter_root.visible = label != "" and value > 0.01
+	_meter_label.text = label
+	_meter_label.add_theme_color_override("font_color", col)
+	_meter_fill.size.x = 198.0 * clampf(value, 0.0, 1.0)
+	_meter_fill.color = col
+
+
+## Постоянная цель.
 func objective(text: String) -> void:
+	_main_text = text
+	_hint_t = 0.0
+	_set_text(text)
+
+
+## Подсказка на несколько секунд, потом снова цель.
+func hint(text: String, time := 3.0) -> void:
+	_hint_t = time
+	_set_text(text)
+
+
+func _set_text(text: String) -> void:
 	_obj.text = text
 	_obj.modulate.a = 0.0
 	create_tween().tween_property(_obj, "modulate:a", 1.0, 0.4)

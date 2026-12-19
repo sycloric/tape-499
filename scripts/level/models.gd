@@ -47,6 +47,12 @@ const SCENES := {
 	"shop_plinth": preload("res://assets/models/shop_plinth.glb"),
 	"shop_rug": preload("res://assets/models/shop_rug.glb"),
 	"shop_junk": preload("res://assets/models/shop_junk.glb"),
+	# Боссы (исходник — tools/blender/boss_models.py)
+	"boss_concierge": preload("res://assets/models/boss_concierge.glb"),
+	"boss_chandelier": preload("res://assets/models/boss_chandelier.glb"),
+	"boss_cart": preload("res://assets/models/boss_cart.glb"),
+	"bone_segment": preload("res://assets/models/bone_segment.glb"),
+	"bone_hand": preload("res://assets/models/bone_hand.glb"),
 }
 const FLASHLIGHT := preload("res://scenes/flashlight.tscn")
 

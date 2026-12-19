@@ -72,6 +72,12 @@ func shot(name: String) -> void:
 	say("SHOT " + name)
 
 
+## Во всех режимах, кроме sync, катсцены пропускаем сразу (голосуют все копии).
+func _process(_d: float) -> void:
+	if mode != "sync" and Net.session and is_instance_valid(Net.session) and Net.session.cuts:
+		Net.session.cuts.vote()
+
+
 func _game() -> Node:
 	return get_tree().get_first_node_in_group("game")
 
@@ -97,6 +103,13 @@ func remote_rooms() -> Array:
 	for id in Net.session.puppets:
 		out.append(Net.session.puppets[id].room)
 	return out
+
+
+func all_remote_in_team(room: int) -> bool:
+	for r in remote_rooms():
+		if r != room:
+			return false
+	return true
 
 
 func all_remote_in(room: int) -> bool:
@@ -130,6 +143,10 @@ func _run() -> void:
 		await _rooms_test()
 	elif mode == "ded":
 		await _ded_test()
+	elif mode == "sync":
+		await _sync_test()
+	elif mode == "boss":
+		await _boss_test()
 	elif mode == "ui":
 		await _ui_shots()
 	elif role == "host":
@@ -154,9 +171,7 @@ func _host() -> void:
 	Net.host_start(false)
 	await wait_for(func(): return _game() != null and Net.session != null, 30.0)
 	game = _game()
-	if game and game._cutscene:
-		game._cutscene._finish()
-		await get_tree().process_frame
+	await wait_for(func(): return Net.session and not Net.session.cuts.busy(), 40.0)
 	game._next_monster = 9999
 	var seen := await wait_for(func(): return Net.session.puppets.size() >= n - 1 and remote_rooms().size() >= n - 1, 30.0)
 	ok("puppets visible", seen, str(remote_rooms()))
@@ -353,9 +368,7 @@ func _client() -> void:
 	ok("joined host's room", await join_room_of(1))
 	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
 	game = _game()
-	if game and game._cutscene:
-		game._cutscene._finish()
-		await get_tree().process_frame
+	await wait_for(func(): return Net.session and not Net.session.cuts.busy(), 40.0)
 	await wait(1.0)
 	var d0: Door = await _door_wait(0)
 	var opened := await wait_for(func(): return d0.is_open, 20.0)
@@ -722,3 +735,321 @@ func _ded_test() -> void:
 	ok("run started on dedicated server", await wait_for(func(): return _game() != null and Net.session != null, 40.0))
 	await wait(2.0)
 	Net.leave("", false)
+
+
+# ------------------------------------------------------------ катсцены, админка, отставшие
+
+func cuts() -> Node:
+	return Net.session.cuts
+
+
+## Время по общим часам компьютера: сравнить копии между собой.
+func stamp(what: String) -> void:
+	say("AT %s %.3f" % [what, Time.get_unix_time_from_system()])
+
+
+## Дождаться катсцены key у себя.
+func cs_started(key: String, timeout := 40.0) -> bool:
+	var r := await wait_for(func(): return Net.session and cuts().cur.get("k", "") == key and game._cutscene != null and not game._cutscene.held, timeout)
+	if r:
+		stamp("start " + key)
+	return r
+
+
+func cs_over(key: String, timeout := 60.0) -> bool:
+	var r := await wait_for(func(): return cuts().cur.is_empty() and game._cutscene == null, timeout)
+	stamp("end " + key)
+	return r
+
+
+func adm(id: String, v, to: int) -> void:
+	AdminRegistry.target = to
+	AdminRegistry.execute(id, v)
+
+
+func pid_of(nick: String) -> int:
+	for id in Net.peers:
+		if Net.nick_of(id) == nick:
+			return id
+	return 0
+
+
+func _sync_test() -> void:
+	var lead := role == "host"
+	Game.cutscenes_seen = ["intro"] if lead else []   # лидер вступление уже видел
+	if lead:
+		ok("host room", Net.host(port) == "")
+		Net.create_room("A")
+		await wait_for(func(): return Net.peers.size() >= n, 40.0)
+		await wait(1.0)
+		Net.host_start(false)
+	else:
+		await wait(1.5)
+		Net.join("127.0.0.1", port)
+		await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0)
+		await join_room_of(1)
+	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
+	game = _game()
+	# 1. Вступление: идёт у всех, хотя лидер его видел; пропуск — когда согласны все.
+	ok("intro for everyone", await cs_started("intro"))
+	ok("input locked in intro", game.player.input_locked)
+	if lead:
+		cuts().vote()
+		await wait(2.0)
+		ok("one vote does not skip", game._cutscene != null)
+		await shot("cs_vote")
+	else:
+		await wait(3.0)
+		ok("still playing with 1 vote", game._cutscene != null and cuts().votes.size() < n, str(cuts().votes))
+		cuts().vote()
+	ok("intro ended", await cs_over("intro"))
+	ok("input back", not game.player.input_locked)
+	await wait(1.5)
+	# 2. Админ-команды: одному, всем.
+	game._next_monster = 9999
+	var b := pid_of("B")
+	var money: int = Game.money
+	if lead:
+		adm("player.god", true, b)
+		ok("panel shows B's god", AdminRegistry.shown_value(AdminRegistry.get_cmd("player.god")) == true)
+		adm("items.coins", 100, AdminRegistry.TO_ALL)
+		ok("all != only B for god", AdminRegistry.shown_value(AdminRegistry.get_cmd("player.god")) == false)
+		adm("items.give", "battery", b)
+		await wait(1.5)
+		await _panel_shot()
+	else:
+		await wait_for(func(): return Game.money == money + 100, 8.0)
+		await wait(1.0)
+	ok("god only on B", AdminState.god == (Net.nick == "B"), str(AdminState.god))
+	ok("coins for all", Game.money == money + 100, str(Game.money))
+	ok("battery only for B", Game.has_item("battery") == (Net.nick == "B"))
+	# Не лидер ничего приказать не может.
+	if Net.nick == "B":
+		Net.send("adm", {"c": "items.coins", "v": 5000})
+	await wait(2.0)
+	ok("non-leader command ignored", Game.money < 5000, str(Game.money))
+	if lead:
+		adm("player.god", false, b)
+		adm("monsters.spawn", "rage", AdminRegistry.TO_ALL)
+		ok("shared monster (leader)", game._rage != null)
+	else:
+		ok("shared monster (others)", await wait_for(func(): return game._rage != null, 5.0))
+	await wait(1.0)
+	if lead:
+		adm("monsters.clear", null, AdminRegistry.TO_ALL)
+	await wait(1.5)
+	ok("monsters cleared", game._rage == null)
+	ok("god off again", not AdminState.god)
+	# 3. Переход всей комнаты.
+	if lead:
+		adm("world.goto_door", 99, AdminRegistry.TO_ME)
+	ok("whole room at 99", await wait_for(func(): return cur() == 99 and all_remote_in(99), 20.0), "cur=%d %s" % [cur(), remote_rooms()])
+	await wait(2.0)
+	ok("same level everywhere", Net.session.world.desync_rooms.is_empty() and Net.session.world.remote_sums.size() > 2, str(Net.session.world.remote_sums.size()))
+	var d99 := exit_door(99)
+	if lead:
+		AdminCmdPlayer._open_door(game, game.current, d99)
+	ok("door replicated after the jump", await wait_for(func(): return d99.is_open, 5.0))
+	# 4. Катсцена зоны: входит один лидер — видят все, конец общий.
+	if lead:
+		await wait(1.0)
+		tp(100)
+	ok("zone cutscene for all", await cs_started("zone_1", 15.0))
+	ok("zone cutscene ended", await cs_over("zone_1"))
+	ok("input back 2", not game.player.input_locked)
+	# 5. Разрыв в 6 комнат.
+	Game.set_health(80.0)
+	game._next_monster = 9999
+	if lead:
+		Net.session._build_up_to(105)
+		tp(105)
+		await wait(4.0)
+		ok("gap 5-6 from room 99/100", true, str(remote_rooms()))
+		ok("everyone pulled to 105", await wait_for(func(): return all_remote_in(105), 10.0), str(remote_rooms()))
+		ok("leader not hurt", Game.health == 80.0)
+		# ровно 5 — никого не трогаем
+		Net.session._build_up_to(110)
+		tp(110)
+		await wait(5.0)
+		ok("gap of 5 is fine", all_remote_in(105), str(remote_rooms()))
+	else:
+		ok("pulled to the team", await wait_for(func(): return cur() == 105, 12.0), str(cur()))
+		await wait(0.1)
+		await shot("catchup")
+		ok("lost 25 hp", absf(Game.health - 55.0) < 0.5, str(Game.health))
+		await wait(1.5)
+		ok("control back after rewind", not game.player.input_locked and not game._rewinding and game.vhs.rewind == 0.0)
+		await wait_for(func(): return remote_rooms().has(110), 10.0)
+		await wait(4.0)
+		ok("stayed at gap 5", cur() == 105 and Game.health > 50.0, "%d hp=%s" % [cur(), Game.health])
+	# 6. Босс: входит один — бой у всех, победа общая.
+	if lead:
+		await wait(2.0)
+		adm("world.goto_door", 244, AdminRegistry.TO_ME)
+	await wait_for(func(): return cur() == 244, 20.0)
+	await wait(2.0)
+	if lead:
+		tp(245)
+	ok("boss cutscene for all", await cs_started("boss_concierge", 15.0))
+	await wait(1.0)
+	ok("not in the arena yet", game._boss == null)
+	cuts().vote()
+	await cs_over("boss_concierge")
+	ok("everyone in the arena", await wait_for(func(): return game._boss != null, 3.0))
+	AdminState.god = true
+	await wait(3.0)
+	if lead:
+		adm("world.skip_door", null, AdminRegistry.TO_ME)
+	ok("boss beaten for all", await wait_for(func(): return Game.bosses_beaten.has("concierge") and game._boss == null, 20.0))
+	AdminState.god = false
+	await wait(2.0)
+	# 7. Игрок вышел, не проголосовав: остальные могут пропустить.
+	if n >= 3:
+		if lead:
+			adm("world.goto_door", 299, AdminRegistry.TO_ME)
+		await wait_for(func(): return cur() == 299 and all_remote_in(299), 20.0)
+		await wait(1.5)
+		if lead:
+			tp(300)
+		ok("second zone cutscene", await cs_started("zone_3", 15.0))
+		if Net.nick == "C":
+			Net.leave("", false)
+			return
+		cuts().vote()
+		ok("leaver does not block the skip", await cs_over("zone_3", 6.0))
+		await wait(1.0)
+	# 8. Убить одного (не у двери 300: там погибших возвращают бесплатно).
+	if n >= 3:
+		if lead:
+			adm("world.goto_door", 310, AdminRegistry.TO_ME)
+		await wait_for(func(): return cur() == 310 and all_remote_in_team(310), 15.0)
+		await wait(1.0)
+	if lead:
+		adm("player.kill_self", null, pid_of("B"))
+		ok("B died (leader sees)", await wait_for(func(): return Net.session._known_dead.has(pid_of("B")), 5.0))
+		ok("leader alive", not Net.session.local_dead and not game._dead)
+		await wait(5.0)
+		Net.leave("", false)
+	elif Net.nick == "B":
+		ok("B spectating", await wait_for(func(): return Net.session.local_dead, 10.0))
+		adm("player.god", true, 0)
+		ok("client cannot use the panel", not AdminState.god)
+		AdminAccess._touched = true
+		AdminState.god = true
+		await wait_for(func(): return Net.state == Net.State.OFFLINE, 20.0)
+		ok("admin gifts gone after leaving", not AdminState.god)
+
+
+## Оба босса по сети: общий счёт, спор за предохранитель, общая победа.
+func _boss_test() -> void:
+	var lead := role == "host"
+	if lead:
+		ok("host room", Net.host(port) == "")
+		Net.create_room("A")
+		await wait_for(func(): return Net.peers.size() >= n, 40.0)
+		await wait(1.0)
+		Net.host_start(false)
+	else:
+		await wait(1.5)
+		Net.join("127.0.0.1", port)
+		await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0)
+		await join_room_of(1)
+	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
+	game = _game()
+	await wait_for(func(): return not cuts().busy(), 40.0)
+	await wait(2.0)
+	game._next_monster = 9999
+	if lead:
+		adm("world.goto_door", 244, AdminRegistry.TO_ME)
+	await wait_for(func(): return cur() == 244 and all_remote_in(244), 25.0)
+	await wait(2.0)
+	if lead:
+		tp(245)
+	ok("concierge for all", await wait_for(func(): return game._boss is ConciergeBoss, 30.0))
+	AdminState.god = true
+	var c := game._boss as ConciergeBoss
+	if c == null:
+		return
+	await wait(2.0)
+	var b: bool = Net.nick == "B"
+	for i in ConciergeBoss.BELLS:
+		# Звонят по очереди: нечётные — B, чётные — лидер.
+		await wait_for(func(): return not is_instance_valid(c) or c._bell_nodes[c._order[i]].enabled, 12.0)
+		await wait(0.6)
+		if (b and i % 2 == 0) or (lead and i % 2 == 1):
+			c._bell_nodes[c._order[i]].interact(game.player)
+		ok("bell %d counted" % (i + 1), await wait_for(func(): return c.bells_rung == i + 1, 12.0), str(c.bells_rung))
+	ok("chase for all", await wait_for(func(): return c._chase and c._chase_wait <= 0.0, 12.0))
+	game.player.global_position = c.to_global(Vector3(0.0, 0.05, 2.5))
+	await wait(3.0)
+	stamp("z=%.1f" % c._z)
+	if b:
+		c.win()
+	ok("concierge beaten for all", await wait_for(func(): return Game.bosses_beaten.has("concierge") and game._boss == null, 12.0))
+	AdminState.god = false
+	await wait(3.0)
+	if lead:
+		adm("world.goto_door", 497, AdminRegistry.TO_ME)
+	await wait_for(func(): return cur() == 497 and all_remote_in(497), 25.0)
+	await wait(2.0)
+	if lead:
+		tp(498)
+	ok("rift for all", await wait_for(func(): return game._boss is RiftBoss, 30.0))
+	AdminState.god = true
+	var r := game._boss as RiftBoss
+	if r == null:
+		return
+	await wait(2.5)
+	if b:   # в зал первым вбегает не лидер
+		game.player.global_position = r.to_global(Vector3(0, 0.05, RiftBoss.R_ZF - 3.0))
+	ok("room phase for all", await wait_for(func(): return r.phase == 2, 8.0))
+	await wait(0.8)
+	ok("i am inside", r.player_pos().z < RiftBoss.R_ZF, str(r.player_pos()))
+	game.player.global_position = r.to_global(Vector3(2.0 if lead else -2.0, 0.05, -82.0))
+	var mine := 0
+	for i in 4:
+		await wait_for(func(): return r._stun <= 0.0, 8.0)
+		await wait(1.0)
+		r._ask_take(i)      # оба хватают один и тот же
+		await wait(1.0)
+		var holders := r._carrier.filter(func(x): return x > 0)
+		ok("one carrier %d" % i, holders.size() == 1, str(r._carrier))
+		stamp("carrier %d = %s" % [i, r._carrier[i]])
+		await wait(0.7)
+		if r.carrying() >= 0:
+			mine += 1
+			if i == 1:
+				r._lose_fuse(r.player_pos())
+				await wait(0.5)
+				ok("dropped", r.carrying() < 0)
+				r._ask_take(i)
+				await wait(0.5)
+			r._ask_put(i)
+		ok("fuse %d in for all" % (i + 1), await wait_for(func(): return r.fuses_in == i + 1, 8.0), str(r.fuses_in))
+	ok("escape for all", await wait_for(func(): return r.phase == 3, 8.0))
+	await wait(1.0)
+	if lead:
+		r.win()
+	ok("rift beaten for all", await wait_for(func(): return Game.bosses_beaten.has("rift"), 12.0))
+	await wait(2.0)
+	if lead:
+		await wait(3.0)
+	Net.leave("", false)
+
+
+func _panel_shot() -> void:
+	if shots == "":
+		return
+	TranslationServer.set_locale("ru")
+	AdminRegistry.target = pid_of("B")
+	var p := AdminPanel.instance()
+	p.open()
+	await wait(1.2)
+	await shot("panel_b")
+	p.set_target(AdminRegistry.TO_ALL)
+	p._console("heal @b")
+	p._tabbar.current_tab = 1
+	await wait(0.6)
+	await shot("panel_all")
+	p.close()
+	await wait(0.5)

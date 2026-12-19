@@ -106,23 +106,114 @@ static func install(tree: SceneTree) -> void:
 	var p: Node = load("res://ui_kit/admin/admin_panel.gd").new()
 	p.name = "AdminPanel"
 	tree.root.add_child.call_deferred(p)
-	# Онлайн: команды идут через точку входа Net.admin() к лидеру комнаты.
-	# Выполняем только свои же команды: чужое сообщение «admin» от другого
-	# игрока ничего не делает (панель открывается только у лидера с ключом).
-	AdminRegistry.route = func(id: String, v) -> void:
-		if Net.active:
-			Net.admin(id, {"v": v})
-		else:
-			AdminRegistry.execute_local(id, v)
-	if not Net.admin_command.is_connected(_on_net_admin):
-		Net.admin_command.connect(_on_net_admin)
+	AdminRegistry.route = _send
 
 
-static func _on_net_admin(cmd: String, args: Dictionary, from_id: int) -> void:
+# ------------------------------------------------------------------ онлайн
+## Команды раздаёт только лидер комнаты с открытой панелью. Остальные игроки
+## выполняют то, что пришло от лидера (NetSession, сообщение «adm»).
+
+static var _touched := false    ## лидер что-то включил у нас
+
+static func _send(id: String, v) -> void:
 	if not Net.active:
-		AdminRegistry.execute_local(cmd, args.get("v"))
-	elif from_id == Net.my_id and Net.is_leader() and can_use():
-		AdminRegistry.execute_local(cmd, args.get("v"))
+		AdminRegistry.execute_local(id, v)
+		return
+	if not Net.is_leader() or not can_use():
+		AdminPanel.log_line(TranslationServer.translate("ADM_LOG_HOST_ONLY"), "err")
+		return
+	match id:
+		"world.skip_door":
+			# У босса — победа (она общая), иначе все вместе в следующую комнату.
+			var g := AdminRegistry.game()
+			if g and g.get("_boss") != null:
+				AdminRegistry.execute_local(id)
+				return
+			id = "run.finish" if Game.room >= Game.TOTAL_DOORS - 1 else "world.goto_door"
+			v = Game.room + 1 if id == "world.goto_door" else null
+		"world.next_zone":
+			id = "world.goto_door"
+			v = mini((Game.zone_of(Game.room) + 1) * Game.DOORS_PER_ZONE, Game.TOTAL_DOORS - 1)
+		"world.zone":
+			id = "world.goto_door"
+			v = clampi(int(v) - 1, 0, Game.ZONES.size() - 1) * Game.DOORS_PER_ZONE
+	var msg := {"c": id, "v": v}
+	var to := AdminRegistry.target
+	match AdminRegistry.scope_of(id):
+		"room":
+			Net.send("adm", msg)
+			AdminRegistry.execute_local(id, v)
+			return
+		"leader":
+			AdminRegistry.execute_local(id, v)
+			return
+	if to == AdminRegistry.TO_ME or to == Net.my_id:
+		AdminRegistry.execute_local(id, v)
+	elif to == AdminRegistry.TO_ALL:
+		if id == "monsters.spawn":
+			# Один общий монстр, а не по своему у каждого.
+			AdminRegistry.sharing = true
+			AdminRegistry.execute_local(id, v)
+			AdminRegistry.sharing = false
+			return
+		for pid in Net.peers:
+			if pid != Net.my_id:
+				AdminRegistry.remember(pid, id, v)
+		Net.send("adm", msg)
+		AdminRegistry.execute_local(id, v)
+	elif Net.peers.has(to):
+		AdminRegistry.remember(to, id, v)
+		Net.send_to(to, "adm", msg)
+
+
+## Игрок получил команду от лидера. Значение проверяем: оно пришло по сети.
+static func run_remote(id: String, v, from: int) -> void:
+	var c := AdminRegistry.get_cmd(id)
+	if c.is_empty() or AdminRegistry.scope_of(id) == "leader":
+		return
+	var g := AdminRegistry.game()
+	if g == null:
+		return
+	UIStyle.ensure_strings()
+	var text: String = TranslationServer.translate("ADM_KILL_PLAYER" if id == "player.kill_self" else str(c.get("name", id)))
+	match str(c["kind"]):
+		"toggle":
+			v = v == true
+			text += " · " + TranslationServer.translate("ON" if v else "OFF")
+		"int":
+			if not (v is int):
+				return
+			v = clampi(v, int(c.get("min", 0)), int(c.get("max", 999)))
+			text += " · %d" % v
+		"choice":
+			var found := false
+			for o in c.get("options", []):
+				if str(o["id"]) == str(v):
+					found = true
+					text += " · " + TranslationServer.translate(str(o.get("name", v)))
+			if not found:
+				return
+			v = str(v)
+		_:
+			v = null
+	_touched = true
+	g.hud.toast(TranslationServer.translate("ADM_REMOTE_FMT") % [Net.nick_of(from), text])
+	AdminRegistry.execute_local(id, v)
+
+
+## Забег по сети закончился: то, что включил нам лидер, в одиночную игру не берём.
+static func online_over() -> void:
+	AdminRegistry.target = AdminRegistry.TO_ME
+	AdminRegistry.remote.clear()
+	if not _touched:
+		return
+	_touched = false
+	AdminState.reset()
+	AdminCmdPlayer.set_noclip(false)
+	AdminCmdPlayer.set_time_scale(1.0)
+	Engine.time_scale = 1.0
+	AdminMonstersAgent.frozen = false
+	AdminMonstersAgent.mark_items = false
 
 
 ## Сбросить кеш (для тестов: положили ключ и проверяем снова).

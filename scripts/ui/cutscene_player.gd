@@ -17,6 +17,15 @@ var _hold := 0.0
 var _skip_bar: ColorRect
 var _skip_label: Label
 var _done := false
+## Онлайн: общая катсцена (NetCutscene). Пропуск — голосованием, конец — вместе.
+var shared: Node
+var _ended := false
+## Онлайн: катсцена загружена, но стоит за чёрным экраном, пока не готовы все.
+var held := false
+var _curtain: ColorRect
+var _scene_mode := Node.PROCESS_MODE_INHERIT
+var _run_t := 0.0
+var _limit := 0.0          ## Видео: страховочный предел длины.
 
 
 static func exists(name: String) -> bool:
@@ -37,7 +46,7 @@ func _ready() -> void:
 		# Сцена в движке (например, вступление в лесу): сама шлёт finished.
 		_scene = (load(SCENE_DIR + cutscene + ".tscn") as PackedScene).instantiate()
 		add_child(_scene)
-		_scene.finished.connect(_finish)
+		_scene.finished.connect(_natural_end)
 		_watch_scene()
 	else:
 		_video = VideoStreamPlayer.new()
@@ -47,14 +56,14 @@ func _ready() -> void:
 		_video.volume_db = -3.5 if cutscene.begins_with("boss_") else -1.5
 		add_child(_video)
 		Settings.center_43(_video) # видео 4:3 не растягиваем на широкий экран
-		_video.finished.connect(_finish)
+		_video.finished.connect(_natural_end)
 		_video.play()
 		# Страховка: если видео застряло (нет звуковой карты, слабый ПК), катсцена
 		# всё равно закончится чуть позже своей длины.
 		var length := _video.get_stream_length()
 		if length <= 0.0:
 			length = 12.0
-		get_tree().create_timer(length + 1.5, true, false, true).timeout.connect(_finish)
+		_limit = length + 1.5
 	# Та же VHS-плёнка, что и в игре, поверх видео.
 	var vhs := VhsLayer.new()
 	vhs.layer = layer + 1
@@ -93,20 +102,71 @@ func _watch_scene() -> void:
 		await get_tree().create_timer(6.0, true, false, true).timeout
 		if _done or not is_instance_valid(_scene):
 			return
+		if held:
+			seen = -1.0
+			continue
 		var now := float(_scene.get("time"))
 		if now <= seen:
-			_finish()
+			_natural_end()
 			return
 		seen = now
 
 
 func _process(delta: float) -> void:
-	if _done or (_video == null and _scene == null):
+	if _done or held or (_video == null and _scene == null):
 		return
+	if _video:
+		_run_t += delta / maxf(Engine.time_scale, 0.01)
+		if _run_t > _limit:
+			_natural_end()
 	var held := Input.is_action_pressed("interact") or Input.is_action_pressed("pause") or Input.is_action_pressed("jump")
 	_hold = _hold + delta if held else maxf(_hold - delta * 2.0, 0.0)
 	_skip_bar.size.x = 176.0 * clampf(_hold / SKIP_HOLD, 0.0, 1.0)
 	if _hold >= SKIP_HOLD:
+		if is_instance_valid(shared):
+			shared.vote()
+		else:
+			_finish()
+
+
+## Остановить в самом начале (сразу после показа).
+func hold() -> void:
+	held = true
+	if _scene:
+		_scene_mode = _scene.process_mode
+		_scene.process_mode = Node.PROCESS_MODE_DISABLED
+	if _video:
+		_video.paused = true
+	_curtain = ColorRect.new()
+	_curtain.color = Color.BLACK
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_curtain)
+
+
+func release() -> void:
+	if not held:
+		return
+	held = false
+	if _scene:
+		_scene.process_mode = _scene_mode
+	if _video:
+		_video.paused = false
+	_curtain.queue_free()
+
+
+func set_skip_text(t: String) -> void:
+	if _skip_label and _skip_label.text != t:
+		_skip_label.text = t
+
+
+## Досмотрели до конца. В онлайне ждём на последнем кадре остальных.
+func _natural_end() -> void:
+	if _done or _ended:
+		return
+	if is_instance_valid(shared):
+		_ended = true
+		shared.local_end()
+	else:
 		_finish()
 
 

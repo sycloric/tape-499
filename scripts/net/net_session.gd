@@ -11,15 +11,21 @@ extends Node
 ##   Убил ли монстр — каждый проверяет у себя для себя.
 ## • Смерть: скример и наблюдение за живыми (ЛКМ/ПКМ — следующий).
 ##   Возрождение, когда живые доходят до лавки Отто. Умерли все — конец забега.
+## • Катсцены общие (NetCutscene). Кто отстал на CATCH_GAP комнат, того
+##   плёнка перематывает к команде: CATCH_DAMAGE здоровья долой.
 
 const SEND_EVERY := 1.0 / 20.0
 const BEHIND_DIST := 1.2
 const REVIVE_HP := 60.0
+const CATCH_GAP := 6            ## Разрыв в комнатах.
+const CATCH_DAMAGE := 25.0      ## Цена перемотки (последнюю единицу здоровья не отнимает).
+const CATCH_DELAY := 1.5        ## Разрыв должен продержаться столько секунд.
 
 var game: Node
 var ready_for_msgs := false
 var world: NetWorld
 var hud: NetHud
+var cuts: NetCutscene
 var puppets := {}               ## id → RemotePlayer
 
 var local_dead := false
@@ -38,6 +44,8 @@ var _last_revive_room := -1
 var _behind_t := 0.0
 var _toast_t := 0.0
 var _bosses_known := 0
+var _catch_t := 0.0
+var _catching := false
 
 # Манекен и Кукольник.
 var _mq_obs := {}               ## хост: id → смотрит ли на манекена
@@ -64,8 +72,11 @@ func _ready() -> void:
 	_place_start()
 	_bosses_known = Game.bosses_beaten.size()
 	_last_revive_room = Game.room
+	cuts = NetCutscene.new()
+	add_child(cuts)
+	cuts.setup(self, game)
 	ready_for_msgs = true
-	Net.send("loaded", {})
+	Net.send("loaded", {"seen": cuts.seen[Net.my_id]})
 
 
 func _exit_tree() -> void:
@@ -115,6 +126,7 @@ func _process(delta: float) -> void:
 		_spectate_follow()
 		game.hud.set_prompt("")
 	_doors_behind(delta)
+	_catch_up(delta)
 	_monsters(delta)
 	_bosses()
 	if Net.is_leader():
@@ -273,6 +285,98 @@ func _doors_behind(delta: float) -> void:
 		d.set_locked(true)
 
 
+# ------------------------------------------------------------ отставшие
+
+## Самая дальняя комната, где есть живой напарник.
+func _front_room() -> int:
+	var r := -1
+	for id in puppets:
+		var rp = puppets[id]
+		if is_instance_valid(rp) and rp._have and rp.alive and not _known_dead.has(id):
+			r = maxi(r, rp.room)
+	return r
+
+
+## Каждый следит за собой: отстал на CATCH_GAP комнат — перематывает.
+func _catch_up(delta: float) -> void:
+	if _catching:
+		return
+	if local_dead or wipe or game._dead or game._finished or game._boss or game._cutscene or game._rewinding \
+			or cuts.busy() or game.current == null or _front_room() - game.current.index < CATCH_GAP:
+		_catch_t = 0.0
+		return
+	_catch_t += delta
+	if _catch_t < CATCH_DELAY:
+		return
+	_catch_t = 0.0
+	_rewind_to_team()
+
+
+func _rewind_to_team() -> void:
+	_catching = true
+	game._rewinding = true
+	game._cancel_lockpick()
+	if PuzzleOverlay.active and is_instance_valid(PuzzleOverlay.active):
+		PuzzleOverlay.active.close(false)
+	get_tree().call_group("ui_modal", "dismiss")
+	game.force_leave_cover()
+	game.player.input_locked = true
+	game.player.velocity = Vector3.ZERO
+	Audio.play_2d("el_vhs_rewind", 0.0)
+	Sfx.duck(-12.0, 1.0, 0.1, 0.8)
+	# Помехи перемотки нарастают, в самый разгар — мы уже у команды.
+	var tw := create_tween()
+	tw.tween_property(game.vhs, "rewind", 1.0, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(_catch_land)
+	tw.tween_interval(0.2)
+	tw.tween_property(game.vhs, "rewind", 0.0, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func():
+		_catching = false
+		game._rewinding = false
+		if not cuts.busy():
+			game.release_input())
+
+
+func _catch_land() -> void:
+	# Пока шла анимация, могли убить или начаться бой.
+	if local_dead or wipe or game._dead or game._finished or game._boss or game.current == null:
+		return
+	var room := _front_room()
+	if room <= game.current.index:
+		return
+	_build_up_to(room)
+	var c: Chamber = game.gen.get_chamber(room)
+	if c == null:
+		return
+	Game.flash_black(0.08, 0.35)
+	var p: Player = game.player
+	p.velocity = Vector3.ZERO
+	p.global_position = c.spawn_point() + Vector3(randf_range(-0.5, 0.5), 0, 0)
+	p.set_look(0.0, 0.0)
+	game._update_chamber(true)
+	if Game.health > 1.0:
+		Game.set_health(maxf(Game.health - CATCH_DAMAGE, 1.0))
+	Audio.play_2d("el_hurt", 0.0)
+	game._hit_shake(0.07, 0.5)
+	toast(tr("NET_CATCHUP"))
+	Net.send("catch", {})
+
+
+## Админ-панель перестраивает уровень у всей комнаты (Net.world_rebuild).
+func world_rebuild(before: bool) -> void:
+	if before:
+		world.reset()
+		_shrined.clear()
+		_catch_t = 0.0
+		return
+	_place_start()
+	# То, что напарники успели прислать про новый уровень раньше нас.
+	var l := world.later
+	world.later = []
+	for m in l:
+		on_msg(m[0], m[1], m[2])
+
+
 # ------------------------------------------------------------ смерть
 
 func intercept_death(monster_id: String) -> bool:
@@ -409,7 +513,7 @@ func _revive_me(room: int) -> void:
 	p.velocity = Vector3.ZERO
 	p.collision.disabled = false
 	p.set_physics_process(true)
-	p.input_locked = false
+	p.input_locked = game._cutscene != null or cuts.busy()
 	p.set_look(0.0, 0.0)
 	Game.set_health(REVIVE_HP)
 	game._update_chamber(true)
@@ -506,6 +610,8 @@ func _apply_wipe() -> void:
 func on_peer_left(id: int, who: String) -> void:
 	if world:
 		world.release_cover(id)
+	if cuts:
+		cuts.on_peer_left(id)
 	if puppets.has(id):
 		if is_instance_valid(puppets[id]):
 			puppets[id].queue_free()
@@ -770,6 +876,13 @@ func _bosses() -> void:
 		_bosses_known = Game.bosses_beaten.size()
 
 
+## Бой начинается (возможно, повторно — из админ-панели): победу снова
+## надо будет разделить на всех.
+func prepare_boss(kind: String) -> void:
+	Game.bosses_beaten.erase(kind)
+	_bosses_known = Game.bosses_beaten.size()
+
+
 func _on_boss(kind: String) -> void:
 	if Game.bosses_beaten.has(kind):
 		return
@@ -786,9 +899,20 @@ func on_msg(from: int, t: String, d: Variant) -> void:
 	if not is_instance_valid(game) or not game.is_inside_tree():
 		return
 	var dd: Dictionary = d if d is Dictionary else {}
+	if t in ["obj", "take", "sum"] and not world.current_epoch(from, t, dd):
+		return
+	if t.begins_with("cs_"):
+		cuts.on_msg(from, t, dd)
+		return
 	match t:
 		"loaded":
-			pass
+			cuts.on_loaded(from, dd.get("seen", []))
+		"adm":
+			# Команды админ-панели принимаем только от лидера своей комнаты.
+			if from == Net.leader_id():
+				AdminAccess.run_remote(str(dd.get("c", "")), dd.get("v"), from)
+		"catch":
+			toast(tr("NET_CATCHUP_OTHER_FMT") % Net.nick_of(from))
 		"obj":
 			var snapshot: Dictionary = dd.get("s", {})
 			if snapshot.has("me"):
@@ -841,6 +965,9 @@ func on_msg(from: int, t: String, d: Variant) -> void:
 		"revive":
 			if from == Net.leader_id():
 				_revive(int(dd.get("r", 0)))
+		"bf":
+			if game._boss and is_instance_valid(game._boss):
+				game._boss.on_net(from, dd)
 		"boss":
 			_on_boss(str(dd.get("k", "")))
 		"revive_one":

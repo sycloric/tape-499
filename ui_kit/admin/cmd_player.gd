@@ -76,7 +76,7 @@ static func _register_player() -> void:
 	})
 	AdminRegistry.register({
 		"id": "player.kill_self", "tab": "player", "kind": "button", "danger": true,
-		"name": "ADM_KILL_SELF", "hint": "ADM_KILL_SELF_HINT",
+		"name": "ADM_KILL_SELF", "name_other": "ADM_KILL_PLAYER", "hint": "ADM_KILL_SELF_HINT",
 		"run": func(): kill_self(),
 	})
 
@@ -210,6 +210,8 @@ static func tr_key(key: String) -> String:
 ## монстров и арену босса.
 static func _calm(g: Node) -> void:
 	var p: Player = g.player
+	if Net.active and is_instance_valid(Net.session):
+		Net.session.cuts.cancel()
 	var cs = g.get("_cutscene")
 	if cs != null and is_instance_valid(cs):
 		# Отцепляем продолжение катсцены (например, вход к боссу) и убираем её.
@@ -244,7 +246,7 @@ static func _calm(g: Node) -> void:
 		g.set("_boss", null)
 		b.queue_free()
 	g.set("_rewinding", false)
-	p.input_locked = false
+	p.input_locked = Net.is_spectating()
 	p.velocity = Vector3.ZERO
 
 
@@ -315,6 +317,7 @@ static func goto_door(r: int) -> void:
 	if old and old.root and is_instance_valid(old.root):
 		old.root.get_parent().remove_child(old.root)
 		old.root.queue_free()
+	Net.world_rebuild(true)
 	var gen := LevelGenerator.new()
 	g.gen = gen
 	gen.start(g, r)
@@ -330,6 +333,7 @@ static func goto_door(r: int) -> void:
 	p.velocity = Vector3.ZERO
 	p.global_position = Vector3(start.entry_x, 0.05, start.z_front - 2.0)
 	p.set_look(0.0, 0.0)
+	Net.world_rebuild(false)
 	g._update_chamber(true)
 	Game.flash_black(0.1, 0.4)
 
@@ -560,6 +564,9 @@ static func restart_run() -> void:
 ## Как после загрузки: с последней точки сохранения (начало зоны).
 ## Если точки нет (после смерти она стирается) — новый забег.
 static func restart_checkpoint() -> void:
+	if Net.active:
+		Net.restart_run(true)  # онлайн: вся комната с сохранения
+		return
 	var g := AdminRegistry.game()
 	if g == null:
 		return

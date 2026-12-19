@@ -114,56 +114,7 @@ func _run() -> void:
 			await shot("d_%s_jumpscare" % id)
 			await wait(3.8)
 			await shot("d_%s_screen" % id)
-	if what == "all" or what == "concierge":
-		game = await start_game(240)
-		game.start_boss("concierge")
-		await wait(9.5)
-		await shot("b_concierge_start")
-		var b = game._boss
-		print("BOSS ", b)
-		game.player.set_look(0.0, 0.15)
-		await wait(0.5)
-		await shot("b_concierge_view")
-		for bell in b._bell_nodes:
-			bell.interact(game.player)
-			await wait(0.6)
-			if game._dead:
-				print("CDBG killed while ringing bells")
-		print("BELLS ", b.bells_rung, " chase=", b._chase, " dead=", game._dead)
-		game.player.global_position = b.global_transform * Vector3(0, 0.1, 4.0)
-		await wait(2.0)
-		print("CDBG dead=", game._dead, " pos=", b.global_transform.affine_inverse() * game.player.global_position, " chase=", b._chase, " layer=", game.player.collision_layer)
-		print("CONCIERGE_WON ", game.root_has_boss() if game.has_method("root_has_boss") else game._boss == null, " beaten=", root.get_node("Game").bosses_beaten)
-	if what == "all" or what == "rift":
-		game = await start_game(490)
-		root.get_node("Game").health = 100.0
-		game.start_boss("rift")
-		await wait(9.5)
-		await shot("b_rift_start")
-		var r = game._boss
-		game.player.set_look(PI, 0.0)
-		await wait(0.4)
-		await shot("b_rift_behind")
-		game.player.set_look(0.0, 0.0)
-		# телепорт к залу
-		game.player.global_position = r.global_transform * Vector3(0, 0.1, -79.0)
-		await wait(0.2)
-		game.player.global_position = r.global_transform * Vector3(0, 0.1, -86.0)
-		r._enter_room()
-		await wait(1.5)
-		print("RIFT phase=", r.phase)
-		game.player.set_look(0.0, 0.25)
-		await wait(0.3)
-		await shot("b_rift_room")
-		for f in r._fuse_nodes.duplicate():
-			r._take(f)
-			for s in r._sockets:
-				if not s.has_meta("done"):
-					r._insert(s)
-					break
-		print("RIFT fuses=", r.fuses_in, " phase=", r.phase)
-		await wait(2.5)
-		await shot("b_rift_escape")
+	# Боссы проверяются отдельно: tools/boss_test_boot.gd
 	if what == "all" or what == "logic":
 		game = await start_game(70)
 		var pl: Player = game.player

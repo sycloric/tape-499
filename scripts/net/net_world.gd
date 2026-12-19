@@ -22,6 +22,10 @@ var sums := {}            ## комната → контрольная сумм�
 var remote_sums := {}     ## комната → контрольная сумма хоста
 var desync_rooms := {}
 var applying := false
+## Номер построенного уровня. Админ-панель перестраивает уровень у всех;
+## сообщения о старом уровне отбрасываем, о будущем — откладываем.
+var epoch := 0
+var later: Array = []
 
 var _scanned := {}
 var _pk_count := {}
@@ -39,6 +43,26 @@ func cleanup() -> void:
 		game.get_tree().node_added.disconnect(_on_node_added)
 	if is_instance_valid(_dummy):
 		_dummy.free()
+
+
+func tx(t: String, d: Dictionary) -> void:
+	d["w"] = epoch
+	Net.send(t, d)
+
+
+## true — сообщение про уровень, который сейчас построен.
+func current_epoch(from: int, t: String, d: Dictionary) -> bool:
+	var w := int(d.get("w", 0))
+	if w > epoch:
+		later.append([from, t, d])
+	return w == epoch
+
+
+## Старый уровень убран, дальше строится новый.
+func reset() -> void:
+	epoch += 1
+	for d in [objs, last, pending, taken, pickups, sums, remote_sums, desync_rooms, _scanned, _pk_count]:
+		d.clear()
 
 
 static func tracked(n: Node) -> bool:
@@ -60,7 +84,7 @@ func tick() -> void:
 		var s := snapshot(o)
 		if s != last.get(nid, {}):
 			last[nid] = s
-			Net.send("obj", {"n": nid, "s": s})
+			tx("obj", {"n": nid, "s": s})
 
 
 func _scan(c: Chamber) -> void:
@@ -82,7 +106,7 @@ func _scan(c: Chamber) -> void:
 		last[nid] = snapshot(o)
 	var sum := ",".join(h).hash()
 	sums[c.index] = sum
-	Net.send("sum", {"r": c.index, "h": sum})
+	tx("sum", {"r": c.index, "h": sum})
 	_check_sum(c.index)
 
 
@@ -218,12 +242,12 @@ func apply(nid: String, s: Dictionary) -> void:
 			if (not w.occupied or peer < Net.my_id) and (other == 0 or peer < other):
 				if w.occupied:
 					game.yield_cover(w)
-					Net.send("obj",{"n":nid,"s":{"me":false}})
+					tx("obj",{"n":nid,"s":{"me":false}})
 				w.set_meta("occupant_peer",peer)
 				w.taken_by_remote = true
 				w.open_for(0.56,"items/wardrobe_enter")
 			elif w.occupied:
-				Net.send("obj",{"n":nid,"s":{"me":true}})
+				tx("obj",{"n":nid,"s":{"me":true}})
 		elif other==peer and w.taken_by_remote:
 			w.set_meta("occupant_peer",0)
 			w.taken_by_remote = false
@@ -244,7 +268,7 @@ func _on_fuse_gone(nid: String, f: Node, c: Chamber) -> void:
 		return
 	if not game.is_inside_tree() or game.is_queued_for_deletion():
 		return
-	Net.send("obj", {"n": nid, "s": {"gone": true}})
+	tx("obj", {"n": nid, "s": {"gone": true}})
 
 
 # ------------------------------------------------------------ вещи
@@ -278,7 +302,7 @@ func _on_node_added(n: Node) -> void:
 func _on_taken(nid: String) -> void:
 	taken[nid] = true
 	pickups.erase(nid)
-	Net.send("take", {"n": nid})
+	tx("take", {"n": nid})
 
 
 func on_remote_take(nid: String) -> void:

@@ -327,3 +327,11 @@ ADM_MARK_CHEST,Chest,Сундук
 ADM_MARK_LOCKED,locked,заперто
 ADM_MARK_LOOT,Loot,Добыча
 ADM_MARK_COINS_FMT,Coins ×%d,Монеты ×%d
+ADM_TO,To,Кому
+ADM_TO_ME,Me,Себе
+ADM_TO_ALL,Everyone,Всем
+ADM_K_TO,Next,Сменить
+ADM_ROOM_WIDE,whole room,на всю комнату
+ADM_KILL_PLAYER,Kill player,Убить игрока
+ADM_REMOTE_FMT,%s (admin): %s,%s (админ): %s
+ADM_LOG_NO_PLAYER,No such player: %s,Нет такого игрока: %s

@@ -30,6 +30,67 @@ static var _providers_loaded := false
 ## (например, клиент отправляет RPC хосту). Сигнатура: func(id: String, value) -> void
 static var route: Callable
 
+## Онлайн: кому лидер применяет личные команды (здоровье, вещи, полёт…).
+const TO_ME := 0
+const TO_ALL := -1
+static var target := TO_ME          ## TO_ME, TO_ALL или id игрока
+## Что лидер включил другим: id игрока → {команда: значение}.
+static var remote := {}
+## Команду выполняет лидер сразу для всех (вызванный монстр общий).
+static var sharing := false
+
+## Что выполняется у всех игроков комнаты вместе.
+const ROOM_CMDS := ["world.goto_door", "world.power", "world.unlock_all", "world.time_scale", "world.save", "run.finish"]
+## Что выполняет лидер, а результат и так общий (двери, боссы, перезапуск).
+## Переходы превращаются в world.goto_door (AdminAccess).
+const LEADER_CMDS := ["world.skip_door", "world.next_zone", "world.zone", "monsters.boss", "monsters.enabled",
+	"monsters.next_in", "puzzles.solve", "run.restart", "run.restart_checkpoint"]
+
+
+## "one" — личная (кому выбрано), "room" — у всех, "leader" — у лидера.
+static func scope_of(id: String) -> String:
+	if ROOM_CMDS.has(id):
+		return "room"
+	return "leader" if LEADER_CMDS.has(id) else "one"
+
+
+## Выбран другой игрок (или все), и команда личная.
+static func is_remote(id: String) -> bool:
+	return Net.active and scope_of(id) == "one" and target != TO_ME and target != Net.my_id
+
+
+## Значение для панели: своё или то, что включено выбранному игроку.
+static func shown_value(c: Dictionary):
+	var id := str(c["id"])
+	var g: Callable = c.get("get", Callable())
+	if not g.is_valid():
+		return null
+	if not is_remote(id):
+		return g.call()
+	var toggle: bool = c["kind"] == "toggle"
+	if target == TO_ALL:
+		if not toggle:
+			return g.call()
+		for pid in Net.peers:
+			if not bool(g.call() if pid == Net.my_id else remote.get(pid, {}).get(id, false)):
+				return false
+		return true
+	return remote.get(target, {}).get(id, false if toggle else "1")
+
+
+static func remember(pid: int, id: String, v) -> void:
+	if not remote.has(pid):
+		remote[pid] = {}
+	remote[pid][id] = v
+
+
+static func target_name() -> String:
+	if target == TO_ALL:
+		return TranslationServer.translate("ADM_TO_ALL")
+	if target == TO_ME or target == Net.my_id:
+		return TranslationServer.translate("ADM_TO_ME")
+	return Net.nick_of(target)
+
 
 static func register(cmd: Dictionary) -> void:
 	var id: String = cmd.get("id", "")

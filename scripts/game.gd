@@ -112,7 +112,8 @@ func _ready() -> void:
 	_update_chamber(true)
 	if Game.room == 0:
 		hud.show_controls_hint()
-	if Game.room == 0 and not Game.cutscenes_seen.has("intro"):
+	# Онлайн: вступление начинает лидер, когда загрузились все (NetCutscene).
+	if Game.room == 0 and not Net.active and not Game.cutscenes_seen.has("intro"):
 		play_cutscene("intro")
 	# Онлайн: сеть подключается к сцене (scripts/net/net_session.gd).
 	Net.attach_game(self)
@@ -203,7 +204,7 @@ func _on_new_room(r: int, prev: Chamber) -> void:
 		if not first:
 			Sfx.ui("zone_title")
 		_apply_zone_sound(zone)
-		if not first and not Game.cutscenes_seen.has("zone_%d" % zone):
+		if not first and Net.wants_cutscene("zone_%d" % zone):
 			play_cutscene("zone", "zone_%d" % zone)
 	# Строим комнаты впереди и убираем старые позади.
 	for c in gen.ensure(r + AHEAD):
@@ -998,12 +999,21 @@ func play_cutscene(name: String, seen_key := "", then: Callable = Callable()) ->
 			then.call()
 		return
 	var key := seen_key if seen_key != "" else name
+	if Net.request_cutscene(name, key):
+		return  # онлайн: катсцена начнётся у всей комнаты сразу
+	show_cutscene(name, key, then)
+
+
+## Показать катсцену на этом компьютере.
+func show_cutscene(name: String, key: String, then: Callable = Callable()) -> void:
 	if not Game.cutscenes_seen.has(key):
 		Game.cutscenes_seen.append(key)
 	# Катсцена закрывает всё, что открыто поверх игры.
 	if PuzzleOverlay.active:
 		PuzzleOverlay.active.close(false)
 	_cancel_lockpick()
+	if _hide_busy:
+		force_leave_cover()
 	get_tree().call_group("ui_modal", "dismiss")
 	_cutscene = CutscenePlayer.new()
 	_cutscene.cutscene = name
@@ -1013,16 +1023,45 @@ func play_cutscene(name: String, seen_key := "", then: Callable = Callable()) ->
 	_cutscene.finished.connect(func():
 		_cutscene = null
 		Audio.muffle(false)
-		if not _dead:
-			player.input_locked = false
+		release_input()
 		if then.is_valid():
 			then.call())
+
+
+## Вернуть управление, если его больше никто не держит.
+func release_input() -> void:
+	if _dead or _cutscene != null or Net.is_spectating():
+		return
+	player.input_locked = false
+
+
+## Сразу выйти из шкафа (или бросить вход в него): катсцена, босс, перемотка.
+func force_leave_cover() -> void:
+	if _hide_busy:
+		_cover_tween.kill()
+		_end_cover_move()
+	if is_instance_valid(_hiding_in):
+		if player.hidden:
+			player.exit_hide(_hiding_in.exit_position())
+		_hiding_in.occupied = false
+		ambience.set_hidden(false)
+	_hiding_in = null
 
 
 func start_boss(kind: String) -> void:
 	if _boss or _dead:
 		return
+	if Net.request_cutscene("boss_" + kind, "boss_" + kind):
+		return  # онлайн: к боссу идёт вся комната
+	start_boss_now(kind)
+
+
+## Убрать всё, что мешает бою.
+func clear_for_boss() -> void:
 	_cancel_lockpick()
+	force_leave_cover()
+	_set_red(false)
+	hud.set_rage(0.0)
 	for m in [_mannequin, _puppeteer, _rage, _monster]:
 		if m and is_instance_valid(m):
 			m.queue_free()
@@ -1031,10 +1070,21 @@ func start_boss(kind: String) -> void:
 	_rage = null
 	_monster = null
 	_warning = false
-	play_cutscene("boss_" + kind, "", func(): _enter_boss(kind))
+
+
+func start_boss_now(kind: String) -> void:
+	if _boss or _dead:
+		return
+	clear_for_boss()
+	if CutscenePlayer.exists("boss_" + kind):
+		show_cutscene("boss_" + kind, "boss_" + kind, func(): _enter_boss(kind))
+	else:
+		_enter_boss(kind)
 
 
 func _enter_boss(kind: String) -> void:
+	if _boss or _dead:
+		return
 	_boss = ConciergeBoss.new() if kind == "concierge" else RiftBoss.new()
 	_boss.zone = _zone
 	_boss.game = self

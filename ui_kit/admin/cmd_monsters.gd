@@ -149,6 +149,8 @@ static func spawn(kind) -> void:
 	g.call(SPAWNERS[k])
 	var m = g.get(FIELDS[k])
 	if m != null and is_instance_valid(m):
+		if AdminRegistry.sharing:
+			Net.monster_spawned(k)  # онлайн: монстр один на всех
 		_toast(g, "ADM_TOAST_SPAWNED_FMT", name)
 	else:
 		_toast(g, "ADM_TOAST_NO_SPOT")
@@ -168,6 +170,8 @@ static func _spawn_tenant(g: Node) -> bool:
 	t.wardrobe = w
 	t.player = g.get("player")
 	w.add_child(t)
+	if AdminRegistry.sharing:
+		Net.tenant_placed(w)
 	return true
 
 

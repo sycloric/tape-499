@@ -118,3 +118,7 @@ MENU_RESTART_CONFIRM,Sure? Press again,Точно? Нажми ещё раз
 NET_REVIVED_BY_FMT,%s paid Otto to bring you back.,"%s заплатил Отто, и ты вернулся."
 NET_REVIVED_OTHER_FMT,%s is back with the team.,%s снова с командой.
 NET_NEW_LEADER_FMT,%s now leads the room.,Теперь лидер комнаты: %s.
+NET_CS_LOADING_FMT,Waiting for players: %d of %d,Ждём игроков: %d из %d
+NET_CS_SKIP_FMT,Skip: %d of %d · waiting for the others,Пропуск: %d из %d · ждём остальных
+NET_CATCHUP,The tape rewound you to the team. −25 HP,Ты отстал: плёнку перемотало к команде. −25 HP
+NET_CATCHUP_OTHER_FMT,%s fell behind and was pulled to the team,%s: плёнку перемотало к команде

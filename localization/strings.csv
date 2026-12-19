@@ -208,25 +208,39 @@ HOW_RAGE,"Appears inside a room. While you look at it, it pulls your gaze and bu
 HOW_MANNEQUIN,"Moves only when nobody is watching: when you look away, the light dies or your flashlight is off. Each time it is closer.","Двигается, только когда на него не смотрят: стоит отвернуться, погаснуть свету или выключить фонарик. Каждый раз он ближе."
 HOW_TENANT,Lives inside one of the wardrobes. Climb into its wardrobe and it gets you.,Живёт в одном из шкафов. Залезешь в его шкаф — он тебя заберёт.
 HOW_PUPPETEER,"Hangs from the ceiling on strings. When the strings tremble and the light turns red, it pulls anyone who moves.","Висит под потолком на нитях. Когда нити дрожат и свет краснеет, он дёргает того, кто двигается."
-HOW_CONCIERGE,Guards the grand lobby. Its lamp-eye searches the hall; whoever stays in the light is noticed.,"Сторожит большой холл. Глаз-прожектор обшаривает зал: кто задержится в свете, того он заметит."
+HOW_CONCIERGE,"Guards the grand lobby. His lamp-eye searches the hall, his hands strike from above, and in the quiet hour he listens for steps.","Сторожит большой холл. Глаз-прожектор обшаривает зал, руки бьют сверху, а в тихий час он слушает шаги."
 HOW_RIFT,The tear at the end of everything. It chases you and reaches out with hands from the walls.,Разрыв в конце всего. Гонится за тобой и тянет руки прямо из стен.
 HINT_MANNEQUIN,Keep it in view with your light on and back away to the exit. Never turn your back. A wardrobe makes it lose interest.,Держи его в поле зрения с включённым светом и пяться к выходу. Не поворачивайся спиной. В шкафу он теряет интерес.
 HINT_TENANT,"Before hiding, listen: an occupied wardrobe knocks and breathes, and eyes glint in the gap. Choose another one.","Прежде чем прятаться, прислушайся: из занятого шкафа стучат и дышат, в щели блестят глаза. Выбери другой шкаф."
 HINT_PUPPETEER,"When the strings tremble and the light goes red, freeze. Do not step until it stops. A wardrobe also keeps you safe.","Когда нити дрожат и свет краснеет — замри. Не шагай, пока дрожь не стихнет. Шкаф тоже спасает."
-HINT_CONCIERGE,"Stay behind the columns, ring the three service bells between sweeps of the light, then run for the opened door.","Прячься за колоннами, между проходами света звони в три звонка, потом беги к открывшейся двери."
-HINT_RIFT,"Keep sprinting, take the door with the glowing mark, plug the four fuses while the cracks glow, and never stand on a red crack.","Беги без остановки, выбирай дверь со светящимся знаком, вставь четыре предохранителя и не стой на красной трещине."
+HINT_CONCIERGE,"Ring the lit bell and leave at once: he turns to the sound. Get off red circles and stripes, hide behind columns, and do not run in the dark.","Позвони в горящий звонок и сразу уходи: он повернётся на звук. Уходи с красных кругов и полос, прячься за колоннами и не бегай в темноте."
+HINT_RIFT,"Run to the door with the sign, carry four fuses to the panels, leave the red circles, and hide behind a column when it pulls.","Беги к двери со знаком, отнеси четыре предохранителя к щиткам, уходи с красных кругов и прячься за колонну, когда затягивает."
 HIDE_MANNEQUIN,Don't take your eyes off it.,Не своди с него глаз.
 HIDE_PUPPETEER,The strings are trembling. FREEZE.,Нити дрожат. ЗАМРИ.
 PUPPETEER_NEAR,Something hangs from the ceiling...,Под потолком что-то висит...
 TENANT_NEAR,Something is knocking inside a wardrobe.,В одном из шкафов кто-то стучит.
 BOSS_CONCIERGE_TITLE,THE GRAND LOBBY,БОЛЬШОЙ ХОЛЛ
-BOSS_CONCIERGE_OBJ,Ring the service bells: %d / 3,Позвони в звонки: %d / 3
+BOSS_CONCIERGE_OBJ,Ring the lit bell: %d / %d,Позвони в горящий звонок: %d / %d
 BOSS_CONCIERGE_RUN,The door is open. RUN!,Дверь открыта. БЕГИ!
 BOSS_RIFT_TITLE,THE RIFT,ПРОРЕХА
 BOSS_RIFT_CHASE,RUN. Take the marked door.,БЕГИ. Выбирай дверь со знаком.
 BOSS_RIFT_FUSES,Insert the fuses: %d / 4,Вставь предохранители: %d / 4
 BOSS_RIFT_ESCAPE,The way out is open. Don't stop!,Выход открыт. Не останавливайся!
 BOSS_HEALTH,BOSS,БОСС
+BOSS_CONCIERGE_HINT,"Run to the lit bell. Hide from the beam behind columns","Беги к горящему звонку. От луча прячься за колоннами"
+BOSS_CONCIERGE_P2,"Now he sends luggage carts. Get off the stripes!","Теперь он пускает тележки. Уходи с полос!"
+BOSS_CONCIERGE_P3,"Quiet hour is coming. When it goes dark, do not run","Скоро тихий час. Когда погаснет свет, не беги"
+BOSS_CONCIERGE_QUIET,"QUIET HOUR. He listens: crouch or stand still","ТИХИЙ ЧАС. Он слушает: крадись или замри"
+BOSS_CONCIERGE_STUN,"Direct hit! Catch your breath","Попала прямо в него! Переведи дух"
+BOSS_SEES,HE SEES YOU,ОН ТЕБЯ ВИДИТ
+BOSS_HEARS,HE HEARS YOU,ОН ТЕБЯ СЛЫШИТ
+BOSS_RIFT_CARRY,Take the fuse to a green panel,Неси предохранитель к зелёному щитку
+BOSS_RIFT_P0,"Get off the red circles: hands burst out of them","Уходи с красных кругов: оттуда вырвутся руки"
+BOSS_RIFT_P1,"The cracks now run in a wave. Step aside","Трещины теперь бегут волной. Отходи вбок"
+BOSS_RIFT_P2,"It will pull you in. Hide behind a column","Она начнёт затягивать. Прячься за колонну"
+BOSS_RIFT_P3,"A ring of cracks has one gap. Find it","В кольце трещин есть один просвет. Найди его"
+BOSS_RIFT_PULL,IT PULLS YOU IN! Get behind a column,ЗАТЯГИВАЕТ! Встань за колонну
+BOSS_RIFT_DROP,You dropped the fuse!,Предохранитель выпал!
 ACT_RING_BELL,Ring the bell,Позвонить
 CUTSCENE_SKIP,Hold [E] to skip,"Удерживай [E], чтобы пропустить"
 BOSS_DEFEATED,You escaped,Ты вырвался
