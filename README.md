@@ -20,8 +20,8 @@
 
 Готовые сборки лежат в разделе **[Releases](../../releases)**.
 
-- **Windows:** скачай `TAPE499-v0.1-beta-windows.zip`, распакуй и запусти `Liminal.exe`. Нужна видеокарта с Vulkan, без него игра сама переключится на OpenGL.
-- **Linux:** скачай `TAPE499-v0.1-beta-linux.zip`, распакуй, выполни `chmod +x Liminal.x86_64` и запусти.
+- **Windows:** скачай архив для Windows (`...-windows.zip`), распакуй и запусти `Liminal.exe`. Нужна видеокарта с Vulkan, без него игра сама переключится на OpenGL.
+- **Linux:** скачай архив для Linux (`...-linux.zip`), распакуй, выполни `chmod +x Liminal.x86_64` и запусти.
 
 ### Управление
 
@@ -85,8 +85,8 @@ A full description of everything in the game (in Russian) is in [docs/GUIDE_RU.m
 
 Ready-to-play builds are in **[Releases](../../releases)**.
 
-- **Windows:** download `TAPE499-v0.1-beta-windows.zip`, unzip and run `Liminal.exe`. Needs a Vulkan GPU; without Vulkan the game falls back to OpenGL.
-- **Linux:** download `TAPE499-v0.1-beta-linux.zip`, unzip, run `chmod +x Liminal.x86_64` and start it.
+- **Windows:** download the Windows archive (`...-windows.zip`), unzip and run `Liminal.exe`. Needs a Vulkan GPU; without Vulkan the game falls back to OpenGL.
+- **Linux:** download the Linux archive (`...-linux.zip`), unzip, run `chmod +x Liminal.x86_64` and start it.
 
 ### Controls
 
