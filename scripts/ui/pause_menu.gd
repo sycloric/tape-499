@@ -50,11 +50,14 @@ func _ready() -> void:
 	_root.add_child(_spine)
 	_list = Control.new()
 	_list.position = LIST_POS
-	_list.size = Vector2(LIST_W, 3 * (ROW_H + ROW_GAP))
+	_list.size = Vector2(LIST_W, 4 * (ROW_H + ROW_GAP))
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_list)
 	_add_button("MENU_RESUME", resume, "back")
 	_add_button("MENU_SETTINGS", _open_settings, "click")
+	# Начать забег заново прямо отсюда (в онлайне — только лидер комнаты).
+	_add_button("MENU_RESTART", _on_restart, "confirm")
+	_restart_btn = _buttons[-1]
 	_add_button("MENU_MAIN_MENU", func():
 		Net.leave("", false)
 		Game.change_scene(Game.MENU), "confirm")
@@ -62,7 +65,7 @@ func _ready() -> void:
 
 	# Подсказка внизу: [Esc] ПРОДОЛЖИТЬ.
 	_hint = HBoxContainer.new()
-	_hint.position = Vector2(96, LIST_POS.y + 3 * (ROW_H + ROW_GAP) + 26)
+	_hint.position = Vector2(96, LIST_POS.y + 4 * (ROW_H + ROW_GAP) + 26)
 	_hint.add_theme_constant_override("separation", 4)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
@@ -73,6 +76,30 @@ func _ready() -> void:
 	_hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hint.add_child(_hint_label)
 	Audio.wire_buttons(_root)
+
+
+var _restart_btn: OsdButton
+
+
+## Перезапуск забега: первое нажатие спрашивает, второе (за 3 с) начинает
+## с двери 000. В онлайне перезапускает лидер, вся комната остаётся вместе.
+func _on_restart() -> void:
+	var b := _restart_btn
+	if not b.has_meta("armed"):
+		b.set_meta("armed", true)
+		b.text = tr("MENU_RESTART_CONFIRM")
+		get_tree().create_timer(3.0, true, false, true).timeout.connect(func():
+			if is_instance_valid(b) and b.has_meta("armed"):
+				b.remove_meta("armed")
+				b.text = tr("MENU_RESTART"))
+		return
+	b.remove_meta("armed")
+	b.text = tr("MENU_RESTART")
+	resume()
+	if Net.active:
+		Net.restart_run()
+	else:
+		Game.respawn()
 
 
 func _add_button(key: String, cb: Callable, sound: String) -> void:
@@ -136,6 +163,8 @@ func pause() -> void:
 	if _open:
 		return
 	_open = true
+	if _restart_btn:
+		_restart_btn.disabled = Net.active and not Net.is_leader()
 	# В онлайне мир не останавливается: напарники и монстры продолжают.
 	get_tree().paused = not Net.active
 	if _fade and _fade.is_valid():

@@ -88,6 +88,8 @@ func _ready() -> void:
 	_fade_layer.add_child(_fade)
 	_clear_bag()
 	load_progress()
+	# Админ-панель (Insert): без доступа ничего не делает, у покупателей её нет.
+	AdminAccess.install(get_tree())
 
 	# Отладочные скриншоты (папка tools в сборку не входит).
 	for a in OS.get_cmdline_user_args():
@@ -204,6 +206,8 @@ func add_money(amount: int) -> void:
 
 
 func set_health(v: float) -> void:
+	if AdminState.god and v < health:  # админ-панель: бессмертие — урона нет
+		return
 	health = clampf(v, 0.0, MAX_HEALTH)
 	health_changed.emit(health)
 

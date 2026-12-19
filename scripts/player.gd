@@ -221,6 +221,7 @@ func _physics_process(delta: float) -> void:
 		speed = walk_speed * exhausted_speed_mult
 	if boost_time > 0.0:
 		speed *= boost_mult
+	speed *= AdminState.speed_mult  # админ-панель: множитель скорости
 
 	var dir := (transform.basis * Vector3(_input_dir.x, 0.0, _input_dir.y))
 	dir.y = 0.0
@@ -275,7 +276,9 @@ func _update_stamina(delta: float, moving: bool) -> void:
 	var before := stamina
 	var was_exhausted := is_exhausted
 	var hspeed := Vector2(velocity.x, velocity.z).length()
-	if is_sprinting and hspeed > walk_speed * 0.6:
+	if AdminState.infinite_stamina:  # админ-панель: бесконечная выносливость
+		stamina = max_stamina
+	elif is_sprinting and hspeed > walk_speed * 0.6:
 		stamina = maxf(stamina - sprint_drain_per_sec * delta * (0.4 if boost_time > 0.0 else 1.0), 0.0)
 		_regen_timer = regen_delay
 		if stamina <= 0.0:

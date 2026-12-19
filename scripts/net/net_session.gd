@@ -30,7 +30,10 @@ var _send_t := 0.0
 var _seen_st := {}              ## id → st_t последнего применённого состояния
 var _known_dead := {}           ## id → true (сообщение «dead»)
 var _last_by := {}              ## id → чем убили
-var _dead_ids := {}             ## хост: кто мёртв (id → true), включая себя
+var _me_dead := false           ## я погиб в этом забеге (для подсчёта вайпа)
+var _death_order: Array = []    ## кто в каком порядке погиб (для возрождения у Отто)
+var _shrined := {}              ## комнаты-лавки, где уже стоит свеча возвращения
+var _door_reported := -1
 var _last_revive_room := -1
 var _behind_t := 0.0
 var _toast_t := 0.0
@@ -114,9 +117,18 @@ func _process(delta: float) -> void:
 	_doors_behind(delta)
 	_monsters(delta)
 	_bosses()
-	if Net.is_host():
-		_host_revive_check()
-	hud.revive_room = _next_shop_room()
+	if Net.is_leader():
+		_leader_revive_check()
+	hud.revive_room = _next_revive_room()
+	# Свеча возвращения в лавке Отто (scripts/net/revive_shrine.gd).
+	for c in game.gen.chambers:
+		if is_instance_valid(c) and c.kind == Chamber.Kind.SHOP and not _shrined.has(c.index) and world._scanned.has(c.index):
+			_shrined[c.index] = true
+			ReviveShrine.place_in(c)
+	# Дверь лидера видна в списке комнат лобби.
+	if Net.is_leader() and game.current and game.current.index != _door_reported:
+		_door_reported = game.current.index
+		Net.report_door(_door_reported)
 
 
 ## Своё состояние: [x, y, z, yaw, pitch, флаги, комната, здоровье].
@@ -270,12 +282,11 @@ func intercept_death(monster_id: String) -> bool:
 		return true
 	_last_by[Net.my_id] = monster_id
 	Net.send("dead", {"by": monster_id})
-	if Net.is_host():
-		_dead_ids[Net.my_id] = true
+	_me_dead = true
 	if _alive_ids().is_empty():
 		# Последний живой: конец забега у всех.
 		wipe = true
-		if Net.is_host():
+		if Net.is_leader():
 			_check_wipe()
 		return false
 	_begin_spectate(monster_id)
@@ -373,12 +384,18 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Возвращение всех мёртвых (новая локация, каждые 100 дверей).
 func _revive(room: int) -> void:
 	_known_dead.clear()
-	_dead_ids.clear()
+	_death_order.clear()
 	_last_revive_room = maxi(_last_revive_room, room)
+	_revive_me(room)
+
+
+func _revive_me(room: int) -> void:
 	if not local_dead or game._dead or wipe:
 		return
+	_me_dead = false
 	local_dead = false
 	hud.spectating = false
 	var p: Player = game.player
@@ -400,16 +417,53 @@ func _revive(room: int) -> void:
 	Audio.play_2d("bong_001", -6.0, 1.2)
 
 
-## Ближайшая лавка Отто впереди: там мёртвые возвращаются.
-func _next_shop_room() -> int:
+## Ближайшая лавка Отто впереди: там напарники могут купить возвращение.
+func _next_revive_room() -> int:
 	var r: int = game.current.index if game.current else Game.room
 	var n := (r / Game.SHOP_EVERY + 1) * Game.SHOP_EVERY
 	return n if n < Game.TOTAL_DOORS - 1 else -1
 
 
-## Хост: живые дошли до лавки, а кто-то мёртв — возрождаем.
-func _host_revive_check() -> void:
-	if _dead_ids.is_empty() or wipe:
+# ---- возвращение за монеты у Отто (ReviveShrine)
+
+## Мёртвые напарники по порядку гибели (себя не считаем).
+func dead_teammates() -> Array:
+	var out := []
+	for id in _death_order:
+		if id != Net.my_id and _known_dead.has(id) and Net.peers.has(id):
+			out.append(id)
+	return out
+
+
+## Цена возвращения: дороже в дальних локациях.
+func revive_price() -> int:
+	var r: int = game.current.index if game.current else Game.room
+	return 50 + Game.zone_of(r) * 15
+
+
+## Деньги уже списаны: возвращаем напарника pid в лавку room.
+func buy_revive(pid: int, room: int) -> bool:
+	if not _known_dead.has(pid) or local_dead or wipe:
+		return false
+	Net.send("revive_one", {"p": pid, "r": room, "by": Net.my_id})
+	_on_revive_one(pid, room, Net.my_id)
+	return true
+
+
+func _on_revive_one(pid: int, room: int, by: int) -> void:
+	_known_dead.erase(pid)
+	_death_order.erase(pid)
+	if pid == Net.my_id:
+		_revive_me(room)
+		toast(tr("NET_REVIVED_BY_FMT") % Net.nick_of(by))
+	else:
+		toast(tr("NET_REVIVED_OTHER_FMT") % Net.nick_of(pid))
+
+
+## Лидер: живые вошли в новую локацию (двери 100, 200…) — все мёртвые
+## возвращаются бесплатно.
+func _leader_revive_check() -> void:
+	if wipe or (_known_dead.is_empty() and not local_dead):
 		return
 	var rooms := []
 	if not local_dead and not game._dead and game.current:
@@ -419,17 +473,19 @@ func _host_revive_check() -> void:
 		if is_instance_valid(rp) and rp._have and rp.alive and not _known_dead.has(id):
 			rooms.append(rp.room)
 	for r in rooms:
-		if Game.is_shop_room(r) and r > _last_revive_room:
+		if r > 0 and r % Game.DOORS_PER_ZONE == 0 and r > _last_revive_room:
 			Net.send("revive", {"r": r})
 			_revive(r)
 			return
 
 
 func _check_wipe() -> void:
-	if not Net.is_host():
+	if not Net.is_leader():
+		return
+	if not (_me_dead or local_dead or game._dead):
 		return
 	for id in Net.peers:
-		if not _dead_ids.has(id):
+		if id != Net.my_id and not _known_dead.has(id):
 			return
 	Net.send("wipe", {})
 	_apply_wipe()
@@ -459,10 +515,26 @@ func on_peer_left(id: int, who: String) -> void:
 	toast(tr("NET_LEFT_FMT") % who)
 	if spectate_id == id:
 		_pick_spectate(1)
-	if Net.is_host():
-		_dead_ids.erase(id)
-		if not _dead_ids.is_empty():
-			_check_wipe()
+	_death_order.erase(id)
+	if Net.is_leader():
+		_check_wipe()
+
+
+## Лидер сменился посреди забега (прежний вышел). Монстров, которых вёл
+## прежний лидер, отпускаем; дальше всё решает новый.
+func on_leader_changed(old_id: int, new_id: int) -> void:
+	if _net_mannequin and is_instance_valid(_net_mannequin):
+		_net_mannequin.leave()
+	if _net_puppeteer and is_instance_valid(_net_puppeteer):
+		_net_puppeteer.leave()
+	_net_mannequin = null
+	_net_puppeteer = null
+	_pp_want = ""
+	_mq_obs.clear()
+	if new_id != 0 and game and game.is_inside_tree():
+		toast(tr("NET_NEW_LEADER_FMT") % (Net.nick if new_id == Net.my_id else Net.nick_of(new_id)))
+	if Net.is_leader():
+		_check_wipe()
 
 
 # ------------------------------------------------------------ монстры
@@ -578,7 +650,7 @@ func _on_monster(d: Dictionary) -> void:
 
 
 func _monsters(delta: float) -> void:
-	if Net.is_host():
+	if Net.is_leader():
 		_host_mannequin(delta)
 		var pp = game._puppeteer
 		if pp and is_instance_valid(pp) and not pp._gone and pp._state != _pp_sent:
@@ -592,7 +664,7 @@ func _monsters(delta: float) -> void:
 		var obs: bool = not local_dead and not game._dead and m.observed()
 		if obs != _mq_obs_sent:
 			_mq_obs_sent = obs
-			Net.send_to(1, "mq_obs", {"o": obs})
+			Net.send_to(Net.leader_id(), "mq_obs", {"o": obs})
 	var pp = _net_puppeteer
 	if pp and is_instance_valid(pp) and not pp._gone:
 		pp._t = 0.0
@@ -720,13 +792,13 @@ func on_msg(from: int, t: String, d: Variant) -> void:
 		"take":
 			world.on_remote_take(str(dd.get("n", "")))
 		"sum":
-			if from == 1 or Net.is_host():
+			if from == Net.leader_id() or Net.is_leader():
 				world.on_remote_sum(int(dd.get("r", -1)), int(dd.get("h", 0)))
 		"mon":
-			if from == 1:
+			if from == Net.leader_id():
 				_on_monster(dd)
 		"mq":
-			if from == 1:
+			if from == Net.leader_id():
 				var m = _net_mannequin
 				if m and is_instance_valid(m) and not m._gone:
 					var p: Vector3 = dd.get("p", m.global_position)
@@ -734,34 +806,37 @@ func on_msg(from: int, t: String, d: Variant) -> void:
 						m.global_position = p
 						_mq_pose(m)
 		"mq_end":
-			if from == 1 and _net_mannequin and is_instance_valid(_net_mannequin):
+			if from == Net.leader_id() and _net_mannequin and is_instance_valid(_net_mannequin):
 				_net_mannequin.leave()
 		"mq_obs":
-			if Net.is_host():
+			if Net.is_leader():
 				_mq_obs[from] = bool(dd.get("o", false))
 		"pp":
-			if from == 1:
+			if from == Net.leader_id():
 				_pp_want = str(dd.get("s", ""))
 		"pp_end":
-			if from == 1 and _net_puppeteer and is_instance_valid(_net_puppeteer):
+			if from == Net.leader_id() and _net_puppeteer and is_instance_valid(_net_puppeteer):
 				_net_puppeteer.leave()
 		"tenant":
-			if from == 1:
+			if from == Net.leader_id():
 				_on_tenant(str(dd.get("n", "")))
 		"dead":
 			_known_dead[from] = true
+			if not _death_order.has(from):
+				_death_order.append(from)
 			_last_by[from] = str(dd.get("by", "draft"))
 			toast(tr("NET_DIED_FMT") % Net.nick_of(from))
 			if spectate_id == from:
 				_pick_spectate(1)
-			if Net.is_host():
-				_dead_ids[from] = true
+			if Net.is_leader():
 				_check_wipe()
 		"wipe":
-			if from == 1:
+			if from == Net.leader_id():
 				_apply_wipe()
 		"revive":
-			if from == 1:
+			if from == Net.leader_id():
 				_revive(int(dd.get("r", 0)))
 		"boss":
 			_on_boss(str(dd.get("k", "")))
+		"revive_one":
+			_on_revive_one(int(dd.get("p", 0)), int(dd.get("r", 0)), from)

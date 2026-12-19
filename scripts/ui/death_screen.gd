@@ -265,7 +265,7 @@ func _build_ui() -> void:
 	_buttons.size = Vector2(864, 50)
 	_buttons.visible = false
 	box.add_child(_buttons)
-	var r1 := TapeFx.glyph_button("NET_TO_LOBBY" if Net.in_room else "UI_REWIND_RETRY", 1, "rew", 424)
+	var r1 := TapeFx.glyph_button(("MENU_RESTART" if Net.is_leader() else "NET_TO_LOBBY") if Net.in_room else "UI_REWIND_RETRY", 1, "rew", 424)
 	var r2 := TapeFx.glyph_button("UI_EJECT", 2, "eject", 424)
 	r1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -284,7 +284,12 @@ func _build_ui() -> void:
 func _on_retry() -> void:
 	_lock_buttons()
 	if Net.in_room:
-		Net.back_to_lobby()  # онлайн: вся команда обратно в комнату
+		# Онлайн: лидер сразу начинает заново всей комнатой, остальные ждут в лобби
+		# (новый забег лидера заберёт их оттуда).
+		if Net.is_leader():
+			Net.restart_run()
+		else:
+			Net.back_to_lobby()
 		return
 	Game.respawn()
 

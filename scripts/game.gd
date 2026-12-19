@@ -370,6 +370,8 @@ func _update_items(delta: float) -> void:
 			_set_nvg(false)
 			return
 		var v: float = Game.bag[i]["value"] - NVG_DRAIN * delta
+		if AdminState.infinite_battery:  # админ-панель: ПНВ не разряжается
+			v = Game.bag[i]["value"]
 		if int(v) != int(Game.bag[i]["value"]):
 			Game.set_item_value(i, maxf(v, 0.0))
 		else:
@@ -410,7 +412,7 @@ func hide_in(w: Wardrobe) -> void:
 	if _hide_busy or player.hidden:
 		return
 	# В этом шкафу кто-то живёт.
-	if w.has_meta("tenant") and is_instance_valid(w.get_meta("tenant")):
+	if w.has_meta("tenant") and is_instance_valid(w.get_meta("tenant")) and not has_meta("admin_freeze"):  # админ-панель: заморозка
 		(w.get_meta("tenant") as TenantMonster).burst()
 		player.input_locked = true
 		player.pull_view(w.global_position + Vector3(0, 1.6, 0), 30.0, 1.0)
@@ -500,6 +502,8 @@ func _roll_interval() -> int:
 
 ## Вызывается при входе в новую комнату: пора ли монстру?
 func _monster_tick() -> void:
+	if AdminState.no_monsters:  # админ-панель: монстры выключены
+		return
 	if current.index < 6 or current.is_safe():
 		return
 	_doors_since += 1
@@ -528,7 +532,7 @@ func _monster_tick() -> void:
 			kind = k
 			break
 	var delay := randf_range(1.5, 4.5)
-	get_tree().create_timer(delay).timeout.connect(func(): spawn_monster(kind))
+	get_tree().create_timer(delay).timeout.connect(func(): if not AdminState.no_monsters: spawn_monster(kind))  # админ-панель
 
 
 func _busy_monster() -> bool:
@@ -665,6 +669,8 @@ func _spawn_rage() -> void:
 
 
 func _update_monsters(delta: float) -> void:
+	if has_meta("admin_freeze"):  # админ-панель: монстры заморожены
+		return
 	var eye := player.camera.global_position
 	if _monster and is_instance_valid(_monster):
 		var f := _monster as FlyerMonster
@@ -700,6 +706,10 @@ func _update_monsters(delta: float) -> void:
 ## Смерть игрока: скример и экран смерти.
 func kill(monster_id: String) -> void:
 	if _dead or _finished:
+		return
+	if AdminState.god:  # админ-панель: бессмертие — смерть отменяется (Жилец мог запереть управление)
+		if _cutscene == null and _lockpick == null and PuzzleOverlay.active == null:
+			player.input_locked = false
 		return
 	if Net.intercept_death(monster_id):
 		return  # онлайн: наблюдаем за живыми напарниками
@@ -868,7 +878,7 @@ func _set_red(on: bool) -> void:
 
 ## Иногда в комнате со шкафами один из них занят Жильцом.
 func _maybe_tenant(c: Chamber) -> void:
-	if c == null or c.index < 30 or c.is_safe() or c.wardrobes.size() < 2:
+	if c == null or c.index < 30 or c.is_safe() or c.wardrobes.size() < 2 or AdminState.no_monsters:  # админ-панель
 		return
 	if randf() > 0.22 + _zone * 0.04:
 		return

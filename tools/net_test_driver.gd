@@ -124,6 +124,10 @@ func _run() -> void:
 		await _save_test()
 	elif mode == "leave":
 		await _leave_test()
+	elif mode == "rooms":
+		await _rooms_test()
+	elif mode == "ded":
+		await _ded_test()
 	elif mode == "ui":
 		await _ui_shots()
 	elif role == "host":
@@ -140,6 +144,7 @@ func _run() -> void:
 func _host() -> void:
 	var err := Net.host(port)
 	ok("host room", err == "", err)
+	Net.create_room("A")
 	var got := await wait_for(func(): return Net.peers.size() >= n, 40.0)
 	ok("players joined", got, str(Net.peers.size()))
 	await shot("lobby")
@@ -289,6 +294,18 @@ func _host() -> void:
 		if game._boss:
 			break
 	ok("host at shop 25", cur() == 25, str(cur()))
+	# Покупаем возвращение напарника у свечи Отто.
+	var shrine: Node = null
+	var shrines: Array = game.gen.get_chamber(25).find_children("*", "ReviveShrine", true, false)
+	ok("revive shrine in shop", not shrines.is_empty())
+	if not shrines.is_empty():
+		shrine = shrines[0]
+		Game.add_money(500)
+		await wait(0.5)
+		var before: int = Game.money
+		ok("shrine names the dead teammate", shrine.can_interact() and shrine.get_prompt().contains("B"), shrine.get_prompt())
+		shrine.interact(game.player)
+		ok("revive charged", Game.money == before - Net.session.revive_price(), "%d -> %d" % [before, Game.money])
 	var rev := await wait_for(func(): return Net.session._known_dead.is_empty() and remote_rooms().has(25), 10.0)
 	ok("teammate revived at shop", rev, str(remote_rooms()))
 	await shot("shop_revived")
@@ -322,6 +339,7 @@ func _client() -> void:
 	ok("join started", err == "", err)
 	var inl := await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0)
 	ok("in lobby", inl)
+	ok("joined host's room", await join_room_of(1))
 	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
 	game = _game()
 	await wait(1.0)
@@ -469,12 +487,15 @@ func _save_test() -> void:
 	if role == "host":
 		Net.clear_coop_save()
 		ok("host room", Net.host(port) == "")
+		Net.create_room("A")
 		await wait_for(func(): return Net.peers.size() >= n, 40.0)
 		await wait(1.0)
 		Net.host_start(false)
 	else:
 		await wait(1.5)
 		Net.join("127.0.0.1", port)
+		await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0)
+		await join_room_of(1)
 	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
 	game = _game()
 	await wait(2.0)
@@ -511,6 +532,7 @@ func _save_test() -> void:
 func _leave_test() -> void:
 	if role == "host":
 		ok("host room", Net.host(port) == "")
+		Net.create_room("A")
 		await wait_for(func(): return Net.peers.size() >= 3, 40.0)
 		await wait(1.0)
 		Net.host_start(false)
@@ -527,12 +549,19 @@ func _leave_test() -> void:
 		return
 	await wait(1.5 if Net.nick != "C" else 9.0)
 	Net.join("127.0.0.1", port)
+	await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0)
 	if Net.nick == "C":
 		var why := [""]
-		Net.status_changed.connect(func(t, e): if e: why[0] = t)
-		var rej := await wait_for(func(): return Net.state == Net.State.OFFLINE and why[0] != "", 15.0)
-		ok("late joiner rejected while run is going", rej, why[0])
+		Net.status_changed.connect(func(t, e): if e and why[0] == "": why[0] = t)
+		var playing := false
+		for rid in Net.rooms:
+			playing = playing or Net.rooms[rid]["in_game"]
+		ok("late joiner sees the room playing", playing)
+		await join_room_of(1)
+		var rej := await wait_for(func(): return why[0] != "", 10.0)
+		ok("late joiner cannot enter a running room", rej and Net.my_room < 0, why[0])
 		return
+	await join_room_of(1)
 	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
 	game = _game()
 	await wait(3.0)
@@ -542,7 +571,7 @@ func _leave_test() -> void:
 		ok("B left mid-run", Net.state == Net.State.OFFLINE)
 		return
 	var out := await wait_for(func(): return Net.state == Net.State.OFFLINE, 30.0)
-	ok("D saw host close the room", out)
+	ok("D saw the server shut down", out)
 	await wait(3.0)
 	var cs := get_tree().current_scene
 	ok("D back on the online screen", cs != null and cs.scene_file_path == Net.LOBBY_SCENE, str(cs.scene_file_path if cs else ""))
@@ -558,4 +587,124 @@ func _ui_shots() -> void:
 	get_tree().change_scene_to_file(Net.LOBBY_SCENE)
 	await wait(2.5)
 	await shot("lobby_ru")
+	Net.leave("", false)
+
+
+func join_room_of(leader: int) -> bool:
+	var ok1 := await wait_for(func():
+		for rid in Net.rooms:
+			if int(Net.rooms[rid]["leader"]) == leader:
+				return true
+		return false, 15.0)
+	if not ok1:
+		return false
+	for rid in Net.rooms:
+		if int(Net.rooms[rid]["leader"]) == leader:
+			Net.join_room(rid)
+			return await wait_for(func(): return Net.my_room == rid, 10.0)
+	return false
+
+
+# ------------------------------------------------------------ несколько комнат
+
+## Две комнаты на одном сервере. Комната A: хост + B. Комната R2: C (лидер)
+## и D (зашёл по приглашению C). Оба забега идут одновременно и не мешают
+## друг другу. Потом лидер A перезапускает забег прямо в игре, а лидер R2 C
+## уходит с сервера — лидером становится D, забег идёт дальше.
+func _rooms_test() -> void:
+	if role == "host":
+		ok("server up", Net.host(port) == "")
+		Net.create_room("A")
+		await wait_for(func(): return Net.peers.size() >= 2, 40.0)
+		await wait_for(func(): return Net.rooms.size() >= 2 and _room_size_led_by_not(1) >= 2, 40.0)
+		ok("two rooms on the server", Net.rooms.size() == 2, str(Net.rooms.size()))
+		await wait(1.0)
+		Net.host_start(false)
+		await wait_for(func(): return _game() != null and Net.session != null, 40.0)
+		game = _game()
+		await wait(4.0)
+		ok("only my room's teammates are visible", Net.session.puppets.size() == 1, str(Net.session.puppets.keys()))
+		var both := await wait_for(func():
+			for rid in Net.rooms:
+				if not Net.rooms[rid]["in_game"]:
+					return false
+			return true, 20.0)
+		ok("both rooms playing at once", both)
+		var seed1 := Game.run_seed
+		exit_door(0).interact(game.player)
+		await wait(4.0)
+		Net.restart_run()
+		var re := await wait_for(func(): return Game.run_seed != seed1 and _game() != null and _game() != game and Net.session != null, 30.0)
+		ok("leader restarted the run in-game", re)
+		game = _game()
+		await wait(3.0)
+		ok("teammate came along to the new run", Net.session.puppets.size() == 1 and remote_rooms() == [0], str(remote_rooms()))
+		ok("door 000 closed again after restart", not exit_door(0).is_open)
+		await wait(14.0)
+		Net.leave("", false)
+		return
+	await wait(1.5)
+	Net.join("127.0.0.1", port)
+	await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0)
+	match Net.nick:
+		"B":
+			ok("B in room A", await join_room_of(1))
+			await wait_for(func(): return _game() != null and Net.session != null, 40.0)
+			game = _game()
+			var seed1 := Game.run_seed
+			var d0: Door = await _door_wait(0)
+			ok("B sees host open door 000", await wait_for(func(): return d0.is_open, 15.0))
+			var re := await wait_for(func(): return Game.run_seed != seed1 and _game() != null and _game() != game, 30.0)
+			ok("B pulled into restarted run", re)
+			await wait(16.0)
+		"C":
+			await wait(1.0)
+			Net.create_room("R2")
+			await wait_for(func(): return Net.my_room >= 0, 10.0)
+			await wait_for(func(): return Net.players.size() >= 4, 20.0)
+			for pid in Net.players:
+				if Net.nick_of(pid) == "D":
+					Net.invite(pid)
+			var got := await wait_for(func(): return Net.peers.size() >= 2, 20.0)
+			ok("D accepted C's invite", got)
+			await wait(1.0)
+			Net.host_start(false)
+			await wait_for(func(): return _game() != null and Net.session != null, 40.0)
+			game = _game()
+			await wait(6.0)
+			ok("room R2 sees only its own player", Net.session.puppets.size() == 1)
+			ok("R2 door 000 untouched by room A", not exit_door(0).is_open)
+			Net.leave("", false)
+		"D":
+			var inv := [-1]
+			Net.invited.connect(func(rid, _n, _f): inv[0] = rid)
+			var got := await wait_for(func(): return inv[0] >= 0, 30.0)
+			ok("D got an invite", got)
+			Net.join_room(inv[0])
+			await wait_for(func(): return _game() != null and Net.session != null, 40.0)
+			game = _game()
+			var lead := await wait_for(func(): return Net.is_leader(), 30.0)
+			ok("D became leader after C left mid-run", lead)
+			ok("D still in the run", Net.active and _game() == game)
+			await wait(2.0)
+
+
+func _room_size_led_by_not(id: int) -> int:
+	for rid in Net.rooms:
+		if int(Net.rooms[rid]["leader"]) != id:
+			return Net.rooms[rid]["members"].size()
+	return 0
+
+
+## Выделенный сервер (godot --headless -- --server): клиент сам создаёт
+## комнату и играет в ней, сервер не играет.
+func _ded_test() -> void:
+	Net.join("127.0.0.1", port)
+	ok("connected to dedicated server", await wait_for(func(): return Net.state == Net.State.LOBBY, 15.0))
+	ok("server itself is not a player", not Net.players.has(1), str(Net.players.keys()))
+	Net.create_room("Solo")
+	ok("room created", await wait_for(func(): return Net.is_leader(), 10.0))
+	Net.host_start(false)
+	ok("run started on dedicated server", await wait_for(func(): return _game() != null and Net.session != null, 40.0))
+	await wait(2.0)
 	Net.leave("", false)

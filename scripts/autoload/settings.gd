@@ -73,6 +73,8 @@ var data := {
 	"head_bob": true,
 	# щадящий режим: меньше вспышек и мерцания (для светочувствительных игроков)
 	"reduce_flashing": false,
+	# админ-панель по Insert (строка в настройках видна только при допуске, см. AdminAccess)
+	"admin_panel": false,
 }
 
 var _environments: Array[Environment] = []

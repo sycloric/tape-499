@@ -73,7 +73,7 @@ func win() -> void:
 
 
 func die(monster_id: String) -> void:
-	if _over:
+	if _over or AdminState.god:  # админ-панель: бессмертие — босс не убивает
 		return
 	_over = true
 	active = false

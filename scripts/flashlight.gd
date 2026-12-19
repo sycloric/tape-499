@@ -189,6 +189,8 @@ func _process(delta: float) -> void:
 	visible = not hide_it
 	if is_on and not hide_it:
 		var rate := drain_pro_per_sec if pro else drain_per_sec
+		if AdminState.infinite_battery:  # админ-панель: фонарик не разряжается
+			rate = 0.0
 		Game.set_flashlight_charge(Game.flashlight_charge - rate * delta)
 		if Game.flashlight_charge < 15.0 and not _low_warned:
 			_low_warned = true

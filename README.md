@@ -1,6 +1,6 @@
 # TAPE 499 / ПЛЁНКА 499
 
-**RINOX STUDIO** · хоррор от первого лица · Godot 4.8 · Windows / Linux · RU / EN · бета v0.1
+**RINOX STUDIO** · хоррор от первого лица · Godot 4.8 · Windows / Linux · RU / EN · бета v0.2
 
 ![Главное меню](docs/screenshots/menu.png)
 
@@ -43,12 +43,17 @@
 
 ### Онлайн через Radmin VPN
 
-До 4 игроков в комнате. Своего сервера в интернете нет, комнату создаёт один из игроков у себя.
+До 4 игроков в комнате, до 24 на сервере. Своего сервера в интернете нет: его запускает один из игроков у себя и сам на нём играет.
 
 1. Все ставят [Radmin VPN](https://www.radmin-vpn.com/ru/) и заходят в одну сеть.
-2. Хост: главное меню → **Онлайн** → ник → порт (по умолчанию `7777`) → **Создать комнату**. В лобби видно «Адрес для друзей: 26.x.x.x:7777», его можно скопировать.
-3. Друзья: **Онлайн** → ник → IP и порт хоста → **Подключиться**.
-4. Когда все в лобби, хост жмёт **Начать забег**.
+2. Один игрок: главное меню → **Онлайн** → ник → порт (по умолчанию `7777`) → **Запустить сервер**. В лобби виден адрес для друзей вида `26.x.x.x:7777`.
+3. Друзья: **Онлайн** → ник → IP и порт сервера → **Подключиться**.
+4. В лобби создайте комнату или войдите в чужую. Комнат может быть несколько, забеги идут одновременно.
+5. Лидер комнаты зовёт игроков и начинает забег. После старта новые игроки не войдут.
+
+Погибшего напарника можно вернуть за монеты в лавке Отто.
+
+Выделенный сервер без игры: `Liminal.exe --headless -- --server --port=7777`.
 
 Если друзья не могут подключиться: хосту нужно разрешить игру в брандмауэре Windows. Кнопка **Команда для брандмауэра** на экране «Онлайн» копирует готовую команду для командной строки от имени администратора. У всех игроков должна быть одна и та же сборка.
 
@@ -108,12 +113,17 @@ Ready-to-play builds are in **[Releases](../../releases)**.
 
 ### Online co-op over Radmin VPN
 
-Up to 4 players per room. There is no internet server: one of the players hosts the room on their PC.
+Up to 4 players per room, up to 24 per server. There is no internet server: one of the players runs it on their PC and plays on it too.
 
 1. Everyone installs [Radmin VPN](https://www.radmin-vpn.com/) and joins the same network.
-2. Host: main menu → **Online** → nickname → port (default `7777`) → **Create room**. The lobby shows "Address for friends: 26.x.x.x:7777" with a Copy button.
-3. Friends: **Online** → nickname → host IP and port → **Connect**.
-4. When everyone is in the lobby, the host presses **Start the run**.
+2. One player: main menu → **Online** → nickname → port (default `7777`) → **Start server**. The lobby shows the address for friends, like `26.x.x.x:7777`.
+3. Friends: **Online** → nickname → server IP and port → **Connect**.
+4. In the lobby, create a room or join one. A server can have several rooms with runs going at the same time.
+5. The room leader invites players and starts the run. Nobody can join after the start.
+
+A dead teammate can be brought back for coins at Otto's shop.
+
+Dedicated server without playing: `Liminal.exe --headless -- --server --port=7777`.
 
 If friends cannot connect, the host has to allow the game in Windows Firewall. The **Copy firewall command** button on the Online screen copies a ready command for an administrator Command Prompt. Everyone needs the same game build.
 

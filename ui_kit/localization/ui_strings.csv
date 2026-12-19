@@ -126,3 +126,204 @@ UI_FRAME_169,16:9 · widescreen,16:9 · широкий экран
 UI_SET_RES,Picture resolution,Разрешение картинки
 UI_SET_FIT,Fit screen,По экрану
 UI_SET_SCREEN_FMT,Monitor %s · full screen: %s,Монитор %s · во весь экран: %s
+ADM_TITLE,ADMIN,АДМИН
+ADM_DEBUG,debug tool,отладка
+ADM_TAB_PLAYER,Player,Игрок
+ADM_TAB_WORLD,World,Мир
+ADM_TAB_ITEMS,Items,Вещи
+ADM_TAB_MONSTERS,Monsters,Монстры
+ADM_TAB_PUZZLES,Puzzles,Загадки
+ADM_TAB_RUN,Run,Забег
+ADM_SEARCH,find a command…,найти команду…
+ADM_PAUSE,Pause game,Пауза игры
+ADM_RUN,Run,Пуск
+ADM_CONFIRM,Sure?,Точно?
+ADM_CMDS,cmd,ком.
+ADM_ONLY_RUN,only in a run,только в забеге
+ADM_NO_COMMANDS,No commands registered yet. Command files go to ui_kit/admin/cmd_*.gd.,Команд пока нет. Файлы команд кладут в ui_kit/admin/cmd_*.gd.
+ADM_EMPTY_TAB,No commands in this tab yet.,В этой вкладке пока нет команд.
+ADM_NO_MATCH,Nothing found for “%s”.,По запросу «%s» ничего нет.
+ADM_LOG_TITLE,log,журнал
+ADM_CMD_HINT,god · door 120 · give coins 500 · help,god · door 120 · give coins 500 · help
+ADM_K_CLOSE,Close,Закрыть
+ADM_K_TABS,Tabs,Вкладки
+ADM_K_CMD,Console,Консоль
+ADM_LOG_READY,Admin panel ready · %d commands,Админ-панель готова · команд: %d
+ADM_LOG_UNKNOWN,Unknown command: %s,Нет такой команды: %s
+ADM_LOG_AMBIG,Which one? %s,Уточни: %s
+ADM_LOG_NEED_RUN,%s: only in a run,%s: только в забеге
+ADM_LOG_CONFIRM,%s: press again to confirm,"%s: нажми ещё раз, чтобы подтвердить"
+ADM_LOG_BAD_VALUE,%s: bad value “%s”,%s: неверное значение «%s»
+ADM_LOG_HOST_ONLY,Admin commands work only on the host,Команды админа работают только у хоста
+ADM_LOG_HELP,Commands: %s,Команды: %s
+ADM_LOG_PAUSED,Game paused while the panel is open,"Игра на паузе, пока панель открыта"
+ADM_LOG_UNPAUSED,Game keeps running while the panel is open,"Игра идёт, пока панель открыта"
+ADM_SET_GROUP,Debug,Отладка
+ADM_SET_TOGGLE,Admin panel (Insert),Админ-панель (Insert)
+ADM_SET_HINT,Testing tool: Insert opens cheats and debug commands. Not part of normal play.,Инструмент для тестов: Insert открывает читы и отладочные команды. Не для обычной игры.
+ADM_K_HIDE,List,Список
+ADM_LOG_HELP_USAGE,Type a command name + value (door 120). Hover a row to see its name. help <word> finds commands.,Пиши имя команды и значение (door 120). Имя видно в подсказке строки. help <слово> найдёт команды.
+ADM_GOD,God mode,Бессмертие
+ADM_GOD_HINT,"Monsters and bosses can't kill you, no damage","Монстры и боссы не убивают, урона нет"
+ADM_NOCLIP,Noclip,Полёт сквозь стены
+ADM_NOCLIP_HINT,"WASD + mouse, Space up, Ctrl down, Shift faster","WASD и мышь, Пробел вверх, Ctrl вниз, Shift быстрее"
+ADM_SPEED,Walk speed,Скорость ходьбы
+ADM_SPEED_HINT,Speed multiplier for walking and flying,Множитель скорости ходьбы и полёта
+ADM_HEAL,Full health,Полное здоровье
+ADM_HEAL_HINT,Restore health and stamina,Восстановить здоровье и выносливость
+ADM_STAMINA,Infinite stamina,Бесконечная выносливость
+ADM_STAMINA_HINT,Sprint without getting tired,Бег без усталости
+ADM_BATTERY,Charge batteries,Зарядить батареи
+ADM_BATTERY_HINT,Flashlight and night vision to 100%,Фонарик и ПНВ на 100%
+ADM_INF_BATTERY,Infinite battery,Бесконечный заряд
+ADM_INF_BATTERY_HINT,Flashlight and night vision never run down,Фонарик и ПНВ не садятся
+ADM_KILL_SELF,Kill yourself,Убить себя
+ADM_KILL_SELF_HINT,Test the death screen,Проверка экрана смерти
+ADM_GOTO_DOOR,Go to door,Перейти к двери
+ADM_GOTO_DOOR_HINT,Room before door N (000-499),Комната перед дверью N (000–499)
+ADM_SKIP_DOOR,Skip door,Пропустить дверь
+ADM_SKIP_DOOR_HINT,Open the exit and go to the next room,Открыть выход и перейти дальше
+ADM_NEXT_ZONE,Next zone,Следующая зона
+ADM_NEXT_ZONE_HINT,Jump to the first door of the next zone,К первой двери следующей зоны
+ADM_ZONE,Zone,Зона
+ADM_ZONE_HINT,Jump to the first door of a zone,К первой двери зоны
+ADM_ZONE_1,1 · Yellow offices,1 · Жёлтые офисы
+ADM_ZONE_2,2 · Grey storage,2 · Серый склад
+ADM_ZONE_3,3 · Old hotel,3 · Старый отель
+ADM_ZONE_4,4 · The ward,4 · Больничное крыло
+ADM_ZONE_5,5 · The deep,5 · Глубина
+ADM_POWER,Power on,Включить свет
+ADM_POWER_HINT,Turn on the breaker in this room,Включить щиток в этой комнате
+ADM_UNLOCK_ALL,Unlock all,Открыть замки
+ADM_UNLOCK_ALL_HINT,"Locks, gates and padlocks of this room","Замки, решётки и навесные замки комнаты"
+ADM_TIME_SCALE,Time speed,Скорость времени
+ADM_TIME_SCALE_HINT,Slow motion or fast forward,Замедление или ускорение
+ADM_SAVE,Save now,Сохранить сейчас
+ADM_SAVE_HINT,Checkpoint in this room,Точка сохранения в этой комнате
+ADM_COINS,Add coins,Добавить монеты
+ADM_COINS_HINT,Add N coins,Добавить N монет
+ADM_GIVE,Give item,Выдать предмет
+ADM_GIVE_HINT,Put one item in the bag,Положить предмет в сумку
+ADM_ITEM_FUSE,Fuse,Предохранитель
+ADM_FILL_BAG,Fill bag,Заполнить сумку
+ADM_FILL_BAG_HINT,Fill the free slots with useful items,Заполнить пустые ячейки нужным
+ADM_CLEAR_BAG,Empty bag,Очистить сумку
+ADM_CLEAR_BAG_HINT,Remove all items from the bag,Убрать все предметы из сумки
+ADM_RESTART,Restart run,Перезапустить забег
+ADM_RESTART_HINT,New run from door 000 right now,Новый забег с двери 000 прямо сейчас
+ADM_RESTART_CP,Back to checkpoint,Назад к сохранению
+ADM_RESTART_CP_HINT,Respawn at the last checkpoint,Возродиться на последнем сохранении
+ADM_FINISH,Finish run,Завершить забег
+ADM_FINISH_HINT,Jump to the ending,Сразу к концовке
+ADM_TOAST_HEALED,Health restored,Здоровье восстановлено
+ADM_TOAST_POWER,Power on,Свет включён
+ADM_TOAST_ALREADY,Already powered,Свет уже есть
+ADM_TOAST_UNLOCKED,Room unlocked,Комната открыта
+ADM_TOAST_COINS,%+d coins,%+d монет
+ADM_TOAST_GIVEN,+ %s,+ %s
+ADM_TOAST_BAG_FULL,No room in the bag,Нет места в сумке
+ADM_TOAST_FILLED,Bag filled,Сумка заполнена
+ADM_MON_SPAWN,Spawn monster,Вызвать монстра
+ADM_MON_SPAWN_HINT,Comes to your room with its usual warning and sounds,Придёт в твою комнату со своим обычным предупреждением и звуками
+ADM_MON_BOSS,Start boss fight,Начать бой с боссом
+ADM_MON_BOSS_HINT,Plays the boss intro and moves you to its arena now,Сразу запускает катсцену босса и переносит на арену
+ADM_MON_ENABLED,Monsters appear,Монстры появляются
+ADM_MON_ENABLED_HINT,Off: no new monsters come on their own,Выкл.: новые монстры сами не приходят
+ADM_MON_CLEAR,Remove all monsters,Убрать всех монстров
+ADM_MON_CLEAR_HINT,"Despawns every monster, ends warnings and red light","Убирает всех монстров, гасит предупреждения и красный свет"
+ADM_MON_FREEZE,Freeze monsters,Заморозить монстров
+ADM_MON_FREEZE_HINT,Monsters stand still and cannot hurt you,Монстры замирают и не могут навредить
+ADM_MON_JUMPSCARE,Jumpscare preview,Показать скример
+ADM_MON_JUMPSCARE_HINT,Plays the monster's scare without killing you,Проигрывает скример монстра без смерти
+ADM_MON_NEXT_IN,Doors to next monster,Дверей до монстра
+ADM_MON_NEXT_IN_HINT,1 = a monster comes after the next door,1 = монстр придёт за следующей дверью
+ADM_MON_KEEPER,SHOPKEEPER,ЛАВОЧНИК
+ADM_PZ_SOLUTIONS,Show solutions,Показывать решения
+ADM_PZ_SOLUTIONS_HINT,On-screen answer for the current room plus 3D markers,Ответ для текущей комнаты на экране и метки в комнате
+ADM_PZ_SOLVE,Solve this room,Решить эту комнату
+ADM_PZ_SOLVE_HINT,Completes the room's puzzle; the doors open as usual,Решает загадку комнаты; двери открываются как обычно
+ADM_PZ_MARK_ITEMS,Mark items,Отмечать предметы
+ADM_PZ_MARK_ITEMS_HINT,"Markers over items, coins, drawers with loot and chests","Метки над предметами, монетами, ящиками с добычей и сундуками"
+ADM_TOAST_SPAWNED_FMT,%s is here,%s здесь
+ADM_TOAST_NO_SPOT,No place to spawn in this room,В этой комнате негде появиться
+ADM_TOAST_BOSS_BUSY,Not during a boss fight,Не во время боя с боссом
+ADM_TOAST_CLEARED,Monsters removed,Монстры убраны
+ADM_TOAST_SOLVED,Room solved,Комната решена
+ADM_TOAST_NOTHING,Nothing to solve here,Здесь нечего решать
+ADM_SOL_HEADER,Solution,Решение
+ADM_SOL_ROOM_FMT,DOOR %03d · %s,ДВЕРЬ %03d · %s
+ADM_KIND_START,START,СТАРТ
+ADM_KIND_PLAIN,PLAIN ROOM,ОБЫЧНАЯ КОМНАТА
+ADM_KIND_BREAKER,DARK ROOM,ТЁМНАЯ КОМНАТА
+ADM_KIND_FUSE,FUSE,ПРЕДОХРАНИТЕЛЬ
+ADM_KIND_CHOICE,THREE DOORS,ТРИ ДВЕРИ
+ADM_KIND_EXIT,EXIT,ВЫХОД
+ADM_KIND_BIG,HALL,ЗАЛ
+ADM_KIND_GATE,GATE,РЕШЁТКА
+ADM_KIND_LOCKED,PADLOCK,ЗАМОК
+ADM_KIND_SHOP,SHOP,ЛАВКА
+ADM_KIND_PUZZLE,PUZZLE,ГОЛОВОЛОМКА
+ADM_SOL_NONE,Nothing to solve — just find the exit,Решать нечего — просто найди выход
+ADM_SOL_BOSS_TITLE,BOSS FIGHT,БОЙ С БОССОМ
+ADM_SOL_BOSS,No puzzle data during the boss fight,Во время боя с боссом подсказок нет
+ADM_WHERE_FMT,"%s, %s","%s, %s"
+ADM_WHERE_LEFT,left wall,левая стена
+ADM_WHERE_RIGHT,right wall,правая стена
+ADM_WHERE_CENTER,middle of the room,середина комнаты
+ADM_WHERE_SIDE_LEFT,side room on the left,боковая комнатка слева
+ADM_WHERE_SIDE_RIGHT,side room on the right,боковая комнатка справа
+ADM_WHERE_NEAR,near the entrance,у входа
+ADM_WHERE_MID,halfway,на полпути
+ADM_WHERE_FAR,near the exit,у выхода
+ADM_POS_LEFT,LEFT,СЛЕВА
+ADM_POS_CENTER,MIDDLE,ПОСЕРЕДИНЕ
+ADM_POS_RIGHT,RIGHT,СПРАВА
+ADM_SOL_CHOICE_FMT,Real door: %s — %s,Верная дверь: %s — %s
+ADM_SOL_FAKE_FMT,Fake: %s,Ложные: %s
+ADM_SOL_PADLOCK_OFF,The padlock is off — go,Замок снят — проходи
+ADM_SOL_KEY_FMT,"Key: nightstand, %s · %s","Ключ: тумбочка, %s · %s"
+ADM_SOL_DRAWER_TOP,top drawer,верхний ящик
+ADM_SOL_DRAWER_BOTTOM,bottom drawer,нижний ящик
+ADM_SOL_KEY_USE,Take it and use it on the padlock,Возьми его и открой замок на двери
+ADM_SOL_KEY_IN_BAG,The key is in your bag — use it on the door,Ключ уже в сумке — открой им дверь
+ADM_SOL_KEY_LOOSE_FMT,Key is lying here: %s,Ключ лежит тут: %s
+ADM_SOL_KEY_PICK,No key left — use a lockpick,Ключа нет — нужна отмычка
+ADM_SOL_POWER_ON,Power is on — go,Свет включён — проходи
+ADM_SOL_FUSE_FMT,Fuse on a crate: %s,Предохранитель на ящике: %s
+ADM_SOL_FUSE_CARRY,You carry the fuse,Предохранитель у тебя
+ADM_SOL_BREAKER_FUSE_FMT,"Put it in the breaker: %s, then flip it","Вставь его в щиток: %s, и подними рубильник"
+ADM_SOL_BREAKER_FMT,Flip the breaker: %s,Подними рубильник щитка: %s
+ADM_SOL_GATE_OPEN,The gate is open — go,Решётка поднята — проходи
+ADM_SOL_LEVER_FMT,Pull the lever: %s,Потяни рычаг: %s
+ADM_SOL_STATION_FMT,%s — %s,%s — %s
+ADM_SOL_SOLVED,Solved — the door is unlocked,Решено — дверь открыта
+ADM_SOL_UNKNOWN,No answer found,Ответ не найден
+ADM_SOL_CODE_FMT,Code %s,Код %s
+ADM_SOL_COMBO_FMT,Dial %s,Набери %s
+ADM_SOL_LIGHTS,Flip these switches (any order):,Переключи эти рубильники (в любом порядке):
+ADM_SOL_KEYS_FMT,Keys: %s,Клавиши: %s
+ADM_SOL_WIRES,Wire → terminal (from the top):,Провод → клемма (сверху вниз):
+ADM_SOL_WIRE_FMT,%s → #%d,%s → №%d
+ADM_SOL_VALVES,Set the valves to:,Поставь вентили на:
+ADM_SOL_VALVE_FMT,Valve %d → %d   [%s],Вентиль %d → %d   [%s]
+ADM_SOL_BELLS,Ring the bells (1–4 from the left):,Звони в звонки (1–4 слева направо):
+ADM_SOL_BELLS_ROUNDS,Each round repeats the start of this order,Каждый раунд — начало этой же очереди
+ADM_SOL_PULSE_FMT,Click on every peak in the frame: %d hits,"Жми, когда пик в рамке: %d попаданий"
+ADM_SOL_DOSAGE_FMT,Patient %s:,Пациент %s:
+ADM_SOL_DOSE_FMT,%s — %d ml,%s — %d мл
+ADM_SOL_RUNES,Turn the rings (outer → inner):,Поверни кольца (от внешнего к внутреннему):
+ADM_SOL_RING_FMT,Ring %d: %s,Кольцо %d: %s
+ADM_SOL_RING_OK,in place,на месте
+ADM_SOL_PIPES,Turn the pipes like this (digit = clicks):,Поверни трубы так (цифра — щелчки):
+ADM_SOL_CHEST_FMT,Chest code %s — %s,Код сундука %s — %s
+ADM_MARK_EXIT,Real door,Верная
+ADM_MARK_FAKE,Fake,Ложная
+ADM_MARK_KEY,Key,Ключ
+ADM_MARK_BREAKER,Breaker,Щиток
+ADM_MARK_FUSE,Fuse,Предохранитель
+ADM_MARK_LEVER,Lever,Рычаг
+ADM_MARK_CODE_FMT,Code %s,Код %s
+ADM_MARK_CHEST,Chest,Сундук
+ADM_MARK_LOCKED,locked,заперто
+ADM_MARK_LOOT,Loot,Добыча
+ADM_MARK_COINS_FMT,Coins ×%d,Монеты ×%d

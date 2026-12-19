@@ -22,11 +22,11 @@ NET_ERR_BAD_IP,That is not an IP address. Example: 26.123.45.67,Это не IP-�
 NET_ERR_CLIENT,Could not start the connection.,Не получилось начать подключение.
 NET_CONNECTING_FMT,Connecting to %s…,Подключаюсь к %s…
 NET_HANDSHAKE,"Connected, checking the game version…","Связь есть, сверяю версию игры…"
-NET_ERR_CONNECT_FMT,"No answer from %s. Check the IP and port, that the host created the room, that you are in the same Radmin network, and the host's firewall.","%s не отвечает. Проверь IP и порт, что хост создал комнату, что вы в одной сети Radmin, и брандмауэр у хоста."
-NET_ERR_TIMEOUT_FMT,"No answer from %s in 10 seconds. Check the IP and port, that the host created the room, that you are in the same Radmin network, and the host's firewall.","%s не ответил за 10 секунд. Проверь IP и порт, что хост создал комнату, что вы в одной сети Radmin, и брандмауэр у хоста."
-NET_HOST_LEFT,The host closed the room.,Хост закрыл комнату.
+NET_ERR_CONNECT_FMT,"No answer from %s. Check the IP and port, that the server is running, that you are in the same Radmin network, and the server PC's firewall.","%s не отвечает. Проверь IP и порт, что сервер запущен, что вы в одной сети Radmin, и брандмауэр на ПК сервера."
+NET_ERR_TIMEOUT_FMT,"No answer from %s in 10 seconds. Check the IP and port, that the server is running, that you are in the same Radmin network, and the server PC's firewall.","%s не ответил за 10 секунд. Проверь IP и порт, что сервер запущен, что вы в одной сети Radmin, и брандмауэр на ПК сервера."
+NET_HOST_LEFT,The server was shut down.,Сервер выключен.
 NET_REJECT_VERSION,The host has a different game build. Everyone needs the same version.,У хоста другая сборка игры. Нужна одна и та же версия у всех.
-NET_REJECT_FULL,The room is full (4 players).,Комната заполнена (4 игрока).
+NET_REJECT_FULL,The server is full (24 players).,Сервер заполнен (24 игрока).
 NET_REJECT_IN_GAME,The run has already started. Wait until the team returns to the lobby.,"Забег уже идёт. Подожди, пока команда вернётся в лобби."
 NET_REJECT_OTHER,The host refused the connection.,Хост не пустил в комнату.
 NET_LOBBY,Room,Комната
@@ -50,10 +50,71 @@ NET_HUD_HIDDEN,in wardrobe,в шкафу
 NET_WAIT_TEAM_FMT,Waiting for the team: %s,Ждём напарников: %s
 NET_SPECTATE_FMT,You are dead · watching %s,Ты мёртв · смотришь за: %s
 NET_SPECTATE_HINT,LMB / RMB: another teammate,ЛКМ / ПКМ: другой напарник
-NET_REVIVE_AT_FMT,"back in Otto's shop, door %03d","вернёшься в лавке Отто, дверь %03d"
+NET_REVIVE_AT_FMT,"teammates can bring you back at Otto's shop, door %03d","напарники могут вернуть тебя у Отто, дверь %03d"
 NET_REVIVED,Otto pulled you back. Stay close to the team.,Отто вытащил тебя обратно. Держись команды.
 NET_DIED_FMT,%s is dead,%s погиб
 NET_LEFT_FMT,%s left the game,%s вышел из игры
 NET_DESYNC_FMT,Room %d differs from the host: different game builds?,Комната %d отличается от хоста: разные сборки игры?
-NET_TO_LOBBY,Back to the room,Вернуться в комнату
+NET_TO_LOBBY,Back to the lobby,Вернуться в лобби
 NET_WIPE_SUB,The whole team is dead. The co-op run starts again from door 000.,Погибла вся команда. Кооп-забег начнётся заново с двери 000.
+NET_START_SERVER,Start server,Запустить сервер
+NET_SERVER_SECTION,Your own server (you play too),Свой сервер (ты тоже играешь)
+NET_JOIN_SERVER_SECTION,Connect to a server,Подключиться к серверу
+NET_INTRO_SERVER,"Play together over Radmin VPN or any shared local network. One player starts a server and plays on it too, friends connect to that player's IP and port. On the server, create a room or join one: up to 4 players per room.","Играйте вместе через Radmin VPN или любую общую локальную сеть. Один игрок запускает сервер и сам на нём играет, друзья подключаются к его IP и порту. На сервере создай комнату или войди в чужую: в комнате до 4 игроков."
+NET_FIREWALL_HINT_SERVER,"Friends cannot connect? On the server PC allow TAPE 499 in Windows Firewall (private and public networks), or copy the command below and paste it into Command Prompt run as administrator. Everyone needs the same game build.",Друзья не могут подключиться? На ПК с сервером разреши TAPE 499 в брандмауэре Windows (частные и общественные сети) или скопируй команду ниже и вставь её в командную строку от имени администратора. У всех должна быть одна сборка игры.
+NET_LOBBY_TITLE,Server lobby,Лобби сервера
+NET_SERVER_ADDR_FMT,Server address for friends: %s,Адрес сервера для друзей: %s
+NET_SERVER_ADDR_HINT,Friends enter this address in «Connect to a server». Then create a room or join one.,Друзья вводят этот адрес в «Подключиться к серверу». Потом создай комнату или войди в чужую.
+NET_DEDICATED_HINT,Dedicated server: this PC does not play. You can move players between rooms.,Выделенный сервер: этот ПК не играет. Можно переносить игроков между комнатами.
+NET_SERVER_FMT,Server: %s,Сервер: %s
+NET_ROOMS_FMT,Rooms: %d,Комнаты: %d
+NET_NO_ROOMS,No rooms yet. Create the first one.,Комнат пока нет. Создай первую.
+NET_ROOM_LEADER_FMT,leader: %s,лидер: %s
+NET_ROOM_WAITING,waiting for the start,ждут старта
+NET_ROOM_PLAYING_FMT,in a run · door %03d,в забеге · дверь %03d
+NET_ROOM_ENTER,Join,Войти
+NET_ROOM_HERE,You're here,Ты здесь
+NET_ROOM_NAME_PLACEHOLDER,Room name (optional),Название комнаты (можно пустое)
+NET_MY_ROOM_FMT,My room «%s» · %d/%d,Моя комната «%s» · %d/%d
+NET_MY_ROOM_TAG,(mine),(моя)
+NET_LEADER_TAG,(leader),(лидер)
+NET_KICK,Kick,Выгнать
+NET_MAKE_LEADER,Make leader,Сделать лидером
+NET_WAIT_LEADER,Waiting for the leader to start the run…,"Ждём, когда лидер начнёт забег…"
+NET_ROOM_LEAVE,Leave the room,Выйти из комнаты
+NET_NO_ROOM_HINT,Create a room or join an existing one,Создай комнату или войди в существующую
+NET_NO_ROOM_SUB,"Up to 4 players per room. The room leader starts the run, invites and kicks players.","В комнате до 4 игроков. Лидер комнаты начинает забег, зовёт и выгоняет игроков."
+NET_FREE_PLAYERS_FMT,Players without a room: %d,Игроки без комнаты: %d
+NET_NO_FREE_PLAYERS,Everyone is in a room.,Все игроки в комнатах.
+NET_INVITE_BTN,Invite,Позвать
+NET_INVITE_SENT_FMT,Invitation sent to %s.,Приглашение отправлено: %s.
+NET_MOVE_TO,Move to…,Перенести в…
+NET_MOVE_LOBBY,Lobby (no room),Лобби (без комнаты)
+NET_ALL_PLAYERS_FMT,Players on the server: %d,Игроки на сервере: %d
+NET_NO_PLAYERS,Nobody has connected yet.,Пока никто не подключился.
+NET_IN_ROOM_FMT,in room «%s»,в комнате «%s»
+NET_IN_LOBBY,in the lobby,в лобби
+NET_INVITE_TITLE,Invitation,Приглашение
+NET_INVITE_FMT,%s invites you to the room «%s»,%s зовёт тебя в комнату «%s»
+NET_INVITE_SWITCH_NOTE,You will leave your current room.,Ты выйдешь из своей нынешней комнаты.
+NET_INVITE_NO,No,Нет
+NET_DISCONNECT,Disconnect,Отключиться
+NET_STOP_SERVER,Stop the server (everyone is disconnected),Выключить сервер (отключит всех)
+NET_ROOM_DEFAULT_FMT,%s's room,Комната %s
+NET_ERR_ROOM_CLOSED,That room is full or already playing.,В эту комнату нельзя: она полна или уже играет.
+NET_KICKED,The leader removed you from the room.,Лидер убрал тебя из комнаты.
+NET_START_HINT_SHORT,Nobody can join after the start.,После старта новые игроки не войдут.
+NET_ESC_AGAIN_STOP,Press Esc again to stop the server for everyone.,"Нажми Esc ещё раз, чтобы выключить сервер для всех."
+NET_REVIVE_SIGN,Return,Возвращение
+NET_REVIVE_SIGN_WHO_FMT,Bring back: %s,Вернуть: %s
+NET_REVIVE_SIGN_NOBODY,Everyone is alive,Все живы
+NET_REVIVE_BUY_FMT,Bring back %s — %d %s,Вернуть %s — %d %s
+NET_REVIVE_NOBODY,Everyone is alive. The candle doesn't burn for the living.,Все живы. Свеча не горит для живых.
+NET_REVIVE_COMING,Already on the way back. Wait a moment.,Уже возвращается. Подожди немного.
+NET_REVIVE_NO_MONEY_FMT,Not enough coins: it costs %d %s,Не хватает монет: нужно %d %s
+NET_REVIVE_FAILED,The candle went out. Nobody came back — coins returned.,Свеча погасла. Никто не вернулся — монеты возвращены.
+MENU_RESTART,Restart the run,Начать заново
+MENU_RESTART_CONFIRM,Sure? Press again,Точно? Нажми ещё раз
+NET_REVIVED_BY_FMT,%s paid Otto to bring you back.,"%s заплатил Отто, и ты вернулся."
+NET_REVIVED_OTHER_FMT,%s is back with the team.,%s снова с командой.
+NET_NEW_LEADER_FMT,%s now leads the room.,Теперь лидер комнаты: %s.

@@ -443,6 +443,11 @@ func _build_game(p: VBoxContainer) -> void:
 	_group(p, "SET_GRP_ACCESS")
 	_check(p, "reduce_flashing", "SET_REDUCE_FLASHING")
 	_note(p, tr("SET_REDUCE_FLASHING_HINT"))
+	# Админ-панель: строка только у копий с допуском (отладка, --admin, admin.key).
+	if AdminAccess.granted():
+		_group(p, "ADM_SET_GROUP")
+		_check(p, AdminAccess.SETTING, "ADM_SET_TOGGLE")
+		_note(p, tr("ADM_SET_HINT"), Color(UIStyle.SIGNAL_RED, 0.85))
 	# Сведения о плёнке (только чтение).
 	_group(p, "UI_MM_GRP_RECORD")
 	var cp := "—"
