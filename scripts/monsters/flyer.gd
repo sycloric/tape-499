@@ -56,7 +56,7 @@ func _ready() -> void:
 	_near.stream = st
 	_near.unit_size = 7.0
 	_near.max_distance = near_distance
-	_near.volume_db = 4.0
+	_near.volume_db = -4.5 if id == "echo" else 0.0
 	_near.attenuation_filter_cutoff_hz = 8000.0
 	add_child(_near)
 	# Звук глуше за стенами и закрытыми дверями (звуковой движок Sfx).
@@ -126,10 +126,11 @@ func is_active() -> bool:
 ## След за монстром и тряска экрана, пока он рядом.
 func _trail_and_shake(delta: float) -> void:
 	var parent := get_parent()
+	var view := get_viewport().get_camera_3d()
 	_trail_t -= delta
-	if _trail_t <= 0.0 and parent:
-		_trail_t = TRAIL_EVERY
-		visual.make_afterimage(parent, 0.45, 0.5, Monster.COLORS.get(id, Color.WHITE))
+	if _trail_t <= 0.0 and parent and view and view.global_position.distance_squared_to(global_position)<576.0:
+		_trail_t = 0.105 if Settings.calm() or Settings.light_density() < 0.75 else 0.062
+		visual.make_afterimage(parent, 0.32, 0.38, Monster.COLORS.get(id, Color.WHITE))
 	var game := get_tree().get_first_node_in_group("game")
 	if game == null or game.get("player") == null:
 		return

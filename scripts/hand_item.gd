@@ -16,6 +16,7 @@ var _model: Node3D
 var _tw: Tween
 var _fl_was_on := false
 var _t := 0.0
+var _angle := -8.0
 var _center := Vector3.ZERO
 
 
@@ -55,17 +56,33 @@ func _swap_model(id: String) -> void:
 	_model = Models.item(id)
 	add_child(_model)
 	# Подгоняем под руку: длинная сторона — SIZE, центр — в точке хвата.
+	_model.scale = Vector3.ONE
 	var bb := Models.bounds(_model)
+	var size := 0.157 if id == "lockpick" else SIZE
 	var longest := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
 	if longest > 0.0001:
-		_model.scale = Vector3.ONE * (SIZE / longest)
-		var c := bb.get_center() * (SIZE / longest)
+		_model.scale = Vector3.ONE * (size / longest)
+		var c := bb.get_center() * (size / longest)
 		_center = -c
 		_model.position = _center
-	_model.rotation_degrees = Vector3(-12, 28, -8)
+	_angle = 24.0 if id == "lockpick" else -8.0
+	_model.rotation_degrees = Vector3(-12, 28, _angle)
+	_model.position = _model.basis.orthonormalized() * _center
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 1
+		# Мягкий отражённый свет только на предмете в руке. Мир остаётся тёмным.
+		var part := mi as MeshInstance3D
+		for surface in part.mesh.get_surface_count():
+			var src := part.get_active_material(surface) as StandardMaterial3D
+			if src and src.metallic > 0.45:
+				var finish := src.duplicate() as StandardMaterial3D
+				finish.metallic = 0.57
+				finish.roughness = maxf(0.34,finish.roughness)
+				finish.emission_enabled = true
+				finish.emission = finish.albedo_color
+				finish.emission_energy_multiplier = 0.135
+				part.set_surface_override_material(surface,finish)
 	position = DOWN
 	visible = true
 
@@ -98,5 +115,5 @@ func _process(delta: float) -> void:
 	if player and "velocity" in player:
 		speed = Vector2(player.velocity.x, player.velocity.z).length()
 	var k := clampf(speed / 4.0, 0.0, 1.0)
-	_model.rotation_degrees.z = -8.0 + sin(_t * 1.6) * 1.5 + sin(_t * 9.0) * 2.5 * k
-	_model.position = _center + Vector3(0, sin(_t * 18.0) * 0.006 * k + sin(_t * 1.3) * 0.003, 0)
+	_model.rotation_degrees.z = _angle + sin(_t * 1.6) * 1.5 + sin(_t * 9.0) * 2.5 * k
+	_model.position = _model.basis.orthonormalized() * _center + Vector3(0, sin(_t * 18.0) * 0.006 * k + sin(_t * 1.3) * 0.003, 0)

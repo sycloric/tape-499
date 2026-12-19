@@ -1,6 +1,6 @@
 class_name CutscenePlayer
 extends CanvasLayer
-## Проигрывает катсцену (видео .ogv, отрендерено в Blender) поверх игры.
+## Проигрывает катсцену (видео .ogv, отрендерено в Godot) поверх игры.
 ## Удерживай E (или Esc/Пробел), чтобы пропустить. Нет файла — сразу finished.
 
 signal finished
@@ -38,14 +38,13 @@ func _ready() -> void:
 		_scene = (load(SCENE_DIR + cutscene + ".tscn") as PackedScene).instantiate()
 		add_child(_scene)
 		_scene.finished.connect(_finish)
-		var sl := float(_scene.get("length")) if _scene.get("length") != null else 60.0
-		get_tree().create_timer(sl + 5.0, true, false, true).timeout.connect(_finish)
+		_watch_scene()
 	else:
 		_video = VideoStreamPlayer.new()
 		_video.stream = load(DIR + cutscene + ".ogv")
 		_video.expand = true
 		_video.bus = &"SFX"
-		_video.volume_db = 0.0
+		_video.volume_db = -3.5 if cutscene.begins_with("boss_") else -1.5
 		add_child(_video)
 		Settings.center_43(_video) # видео 4:3 не растягиваем на широкий экран
 		_video.finished.connect(_finish)
@@ -85,6 +84,20 @@ func _ready() -> void:
 	_skip_bar.position = Vector2(760, 712)
 	_skip_bar.size = Vector2(0, 3)
 	box.add_child(_skip_bar)
+
+
+## Wait until the in-engine scene ends by itself; leave only if its clock stops.
+func _watch_scene() -> void:
+	var seen := -1.0
+	while not _done and is_instance_valid(_scene):
+		await get_tree().create_timer(6.0, true, false, true).timeout
+		if _done or not is_instance_valid(_scene):
+			return
+		var now := float(_scene.get("time"))
+		if now <= seen:
+			_finish()
+			return
+		seen = now
 
 
 func _process(delta: float) -> void:

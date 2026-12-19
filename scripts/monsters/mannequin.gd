@@ -82,7 +82,7 @@ func tick(delta: float) -> bool:
 		_step_t = 0.0
 		_hop()
 	var flat := Vector2(global_position.x - player.global_position.x, global_position.z - player.global_position.z)
-	return flat.length() < KILL_DIST
+	return flat.length() < KILL_DIST and clear_path(global_position,player.global_position)
 
 
 func _hop() -> void:
@@ -91,17 +91,38 @@ func _hop() -> void:
 	var d := to.length()
 	if d < 0.01:
 		return
-	var step := minf(STEP, d - 0.4)
+	var step := clampf(d - 0.4,0.0,STEP)
 	var next := global_position + to / d * step
 	# Не выходить за пределы комнаты.
 	if chamber:
 		var gp := chamber.global_position
 		next.x = clampf(next.x, chamber.x0 + gp.x + 0.5, chamber.x1 + gp.x - 0.5)
 		next.z = clampf(next.z, chamber.z_back + gp.z + 0.5, chamber.z_front + gp.z - 0.5)
-	global_position = next
+	global_position = walking_target(next)
 	visual.set_frame(randi_range(1, maxi(visual.frame_count() - 1, 1)))
 	visual.spike(0.6)
 	Audio.play_3d("mon_mannequin_step", global_position + Vector3(0, 0.5, 0), get_parent(), 1.0, randf_range(0.85, 1.15), 25.0)
+
+
+## Проверка на высоте корпуса исключает убийства сквозь перегородки.
+func clear_path(a: Vector3,b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a+Vector3.UP*0.92,b+Vector3.UP*0.92,1)
+	q.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func walking_target(next: Vector3) -> Vector3:
+	var delta := next-global_position
+	if delta.length_squared()<0.0001:
+		return global_position
+	for angle in [0.0,0.68,-0.68,1.28,-1.28]:
+		var step := delta.rotated(Vector3.UP,angle)
+		var end := global_position+step
+		var side := step.normalized().cross(Vector3.UP)*0.21
+		var edge := end+step.normalized()*0.23
+		if clear_path(global_position,edge) and clear_path(global_position+side,edge+side) and clear_path(global_position-side,edge-side):
+			return end
+	return global_position
 
 
 func leave() -> void:

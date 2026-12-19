@@ -27,6 +27,8 @@ var shadow_step := 2
 var menu_mode := false   ## Одна большая закрытая комната для фона меню.
 
 var _planned := {}       ## номер → Chamber (спланирована, может быть не построена)
+var _next_build := 0
+var coop_layout := false
 var _built := {}         ## номер → true
 var _next_plan := 0
 var _z := 0.0
@@ -45,7 +47,9 @@ func build(parent: Node3D, lvl: int) -> void:
 
 func start(parent: Node3D, first_room: int) -> void:
 	start_room = first_room
+	coop_layout = Net.active
 	_next_plan = first_room
+	_next_build = first_room
 	root = Node3D.new()
 	root.name = "Level"
 	parent.add_child(root)
@@ -62,7 +66,8 @@ func ensure(upto: int) -> Array[Chamber]:
 	while _next_plan <= plan_to:
 		_plan_room(_next_plan)
 		_next_plan += 1
-	for r in range(start_room, last + 1):
+	for r in range(_next_build, last + 1):
+		_next_build = r + 1
 		if _built.has(r) or not _planned.has(r):
 			continue
 		var c: Chamber = _planned[r]
@@ -80,14 +85,12 @@ func prune(below: int) -> void:
 		if c.index < below:
 			chambers.erase(c)
 			_planned.erase(c.index)
+			_built.erase(c.index)
 			c.queue_free()
 
 
 func get_chamber(r: int) -> Chamber:
-	for c in chambers:
-		if c.index == r:
-			return c
-	return null
+	return _planned.get(r) if _built.has(r) else null
 
 
 func _read_quality() -> void:
@@ -294,7 +297,7 @@ func _build_chamber(c: Chamber) -> void:
 		Chamber.Kind.BREAKER, Chamber.Kind.FUSE:
 			_add_breaker(c, pillars, used)
 			if c.kind == Chamber.Kind.FUSE:
-				_add_fuse(g, c, pillars, keep_clear)
+				_add_fuse(g, c, pillars, keep_clear, used)
 			_add_emergency_light(c)
 		Chamber.Kind.CHOICE:
 			_add_clue(c, pillars, used)
@@ -306,18 +309,18 @@ func _build_chamber(c: Chamber) -> void:
 			_add_shop(c)
 		Chamber.Kind.PUZZLE:
 			PuzzleRooms.add_puzzle(self, c, pillars, used, side_rooms)
-			_add_boxes(g, c, keep_clear, rng.randi_range(0, 1))
+			_add_boxes(g, c, keep_clear, used, rng.randi_range(0, 1))
 		Chamber.Kind.START:
-			_add_boxes(g, c, keep_clear, 1)
+			_add_boxes(g, c, keep_clear, used, 1)
 		_:
-			_add_boxes(g, c, keep_clear, rng.randi_range(0, 2))
+			_add_boxes(g, c, keep_clear, used, rng.randi_range(0, 2))
 	if plain and not menu_mode:
 		_add_furniture(c, pillars, used, keep_clear)
 	elif c.kind == Chamber.Kind.START and not menu_mode:
 		_add_furniture(c, pillars, used, keep_clear, 1, 1)
 	# Каждая вторая комната — 2–3 шкафа (в одном шкафу прячется только один игрок).
 	if not menu_mode and not first and not c.is_safe() and c.index % 2 == 0:
-		_add_wardrobes(c, pillars, used, rng.randi_range(2, 3) - c.wardrobes.size())
+		_add_wardrobes(c, pillars, used, (4 if coop_layout else rng.randi_range(2, 3)) - c.wardrobes.size())
 
 	_add_lamps(c, pillars)
 	PuzzleRooms.build_side_rooms(self, g, c, side_rooms)
@@ -384,7 +387,7 @@ func _wall_take(used: Dictionary, side: String, z0: float, z1: float) -> void:
 
 ## Перегородка от боковой стены внутрь комнаты (не перекрывает проход).
 func _add_partition(g: GeoBuilder, c: Chamber, keep: Array, used: Dictionary) -> void:
-	if rng.randf() > 0.7:
+	if rng.randf() > 0.7 or c.kind == Chamber.Kind.CHOICE:
 		return
 	var w := c.x1 - c.x0
 	var depth := c.z_front - c.z_back
@@ -425,6 +428,8 @@ func _add_pillars(g: GeoBuilder, c: Chamber, keep: Array, used: Dictionary) -> A
 		while z > c.z_back + 1.6:
 			var p := Vector3(x + rng.randf_range(-0.4, 0.4), 0, z + rng.randf_range(-0.4, 0.4))
 			var ok := rng.randf() < chance and _clear(p, keep, 2.0)
+			if c.index % 2 == 0 and minf(p.x-c.x0, c.x1-p.x) < 2.25:
+				ok = false
 			if ok and not part.is_empty():
 				if absf(p.z - part[2]) < 1.3 and p.x > part[0] - 1.2 and p.x < part[1] + 1.2:
 					ok = false
@@ -452,11 +457,11 @@ func _wall_spot(c: Chamber, pillars: Array, used: Dictionary, far_half: bool, si
 		var z := rng.randf_range(zmin, zmax)
 		var x := c.x0 if left else c.x1
 		var ok := _wall_free(used, side, z - size * 0.5, z + size * 0.5)
-		var depth_x := 0.85
+		var depth_x := 1.76 if size >= 1.4 else 1.15
 		if ok and blocks_door(Rect2(x if left else x - depth_x, z - size * 0.5, depth_x, size)):
 			ok = false
 		for p in pillars:
-			if absf(p.z - z) < size * 0.5 + 0.6 and absf(p.x - x) < 1.6:
+			if absf(p.z - z) < size * 0.5 + 0.6 and absf(p.x - x) < depth_x + p.y * 0.5:
 				ok = false
 		if ok:
 			_wall_take(used, side, z - size * 0.5, z + size * 0.5)
@@ -469,7 +474,12 @@ func _wall_spot(c: Chamber, pillars: Array, used: Dictionary, far_half: bool, si
 		for left in [true, false]:
 			var side := "L" if left else "R"
 			var x := c.x0 if left else c.x1
-			if _wall_free(used, side, zz - size * 0.5, zz + size * 0.5) and not blocks_door(Rect2(x if left else x - 0.85, zz - size * 0.5, 0.85, size)):
+			var reach := 1.76 if size >= 1.4 else 1.15
+			var free := _wall_free(used, side, zz - size * 0.5, zz + size * 0.5)
+			for p in pillars:
+				if absf(p.z-zz) < size*0.5+0.6 and absf(p.x-x) < reach+p.y*0.5:
+					free = false
+			if free and not blocks_door(Rect2(x if left else x - reach, zz - size * 0.5, reach, size)):
 				_wall_take(used, side, zz - size * 0.5, zz + size * 0.5)
 				return {"left": left, "z": zz, "x": x, "ok": true}
 		zz -= 0.25
@@ -493,11 +503,11 @@ func _add_breaker(c: Chamber, pillars: Array, used: Dictionary) -> void:
 	c.breaker = b
 
 
-func _add_fuse(g: GeoBuilder, c: Chamber, pillars: Array, keep: Array) -> void:
+func _add_fuse(g: GeoBuilder, c: Chamber, pillars: Array, keep: Array, used: Dictionary) -> void:
 	# Ящик в углу или у колонны, на нём предохранитель.
 	var cands := []
 	for p in pillars:
-		cands.append(Vector3(p.x + (0.75 if rng.randf() < 0.5 else -0.75), 0, p.z))
+		cands.append(Vector3(p.x + (p.y * 0.5 + 0.34) * (1.0 if p.x < (c.x0+c.x1)*0.5 else -1.0), 0, p.z))
 	cands.append(Vector3(c.x0 + 0.6, 0, c.z_back + 0.7))
 	cands.append(Vector3(c.x1 - 0.6, 0, c.z_back + 0.7))
 	cands.append(Vector3(c.x0 + 0.6, 0, (c.z_front + c.z_back) * 0.5))
@@ -509,7 +519,11 @@ func _add_fuse(g: GeoBuilder, c: Chamber, pillars: Array, keep: Array) -> void:
 		cands[j] = tmp
 	var spot := Vector3((c.x0 + c.x1) * 0.5 + 1.2, 0, (c.z_front + c.z_back) * 0.5)
 	var found := false
-	for cand in cands:
+	for cand in cands.duplicate():
+		var side := "L" if cand.x < (c.x0+c.x1)*0.5 else "R"
+		if minf(cand.x-c.x0,c.x1-cand.x)<2.1 and not _wall_free(used,side,cand.z-0.6,cand.z+0.6):
+			cands.erase(cand)
+			continue
 		if _clear(cand, keep, 1.8) and cand.distance_to(c.breaker.position) > 4.0 and not blocks_door(Rect2(cand.x - 0.4, cand.z - 0.4, 0.8, 0.8)):
 			spot = cand
 			found = true
@@ -519,6 +533,8 @@ func _add_fuse(g: GeoBuilder, c: Chamber, pillars: Array, keep: Array) -> void:
 			if not blocks_door(Rect2(cand.x - 0.4, cand.z - 0.4, 0.8, 0.8)):
 				spot = cand
 				break
+	if spot.x-c.x0<2.1 or c.x1-spot.x<2.1:
+		_wall_take(used,"L" if spot.x-c.x0<2.1 else "R",spot.z-0.6,spot.z+0.6)
 	keep.append(spot)
 	var size := Vector3(0.55, 0.45, 0.45)
 	crate(c, Vector3(spot.x, size.y * 0.5, spot.z), size)
@@ -538,20 +554,27 @@ static func crate(parent: Node3D, center: Vector3, size: Vector3, open_top := fa
 	parent.add_child(m)
 
 
-func _add_boxes(g: GeoBuilder, c: Chamber, keep: Array, count: int) -> void:
+func _add_boxes(g: GeoBuilder, c: Chamber, keep: Array, used: Dictionary, count: int) -> void:
 	for i in count:
+		if c.kind == Chamber.Kind.CHOICE:
+			return
 		var left := rng.randf() < 0.5
 		var p := Vector3((c.x0 + 0.45) if left else (c.x1 - 0.45), 0, rng.randf_range(c.z_back + 1.0, c.z_front - 1.0))
 		if not _clear(p, keep, 1.8) or blocks_door(Rect2(p.x - 0.45, p.z - 0.45, 0.9, 0.9)):
 			continue
+		var side := "L" if left else "R"
+		if not _wall_free(used, side, p.z - 0.5, p.z + 0.5):
+			continue
+		_wall_take(used, side, p.z - 0.5, p.z + 0.5)
 		keep.append(p)
 		var size := Vector3(rng.randf_range(0.4, 0.7), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.7))
 		crate(c, Vector3(p.x, size.y * 0.5, p.z), size, rng.randf() < 0.3, rng.randf_range(-0.12, 0.12))
 		g.collider(Vector3(p.x, size.y * 0.5, p.z), size)
 		if rng.randf() < 0.4:
 			var s2 := size * Vector3(0.8, 0.8, 0.8)
-			crate(c, Vector3(p.x + rng.randf_range(-0.05, 0.05), size.y + s2.y * 0.5, p.z), s2, false, rng.randf_range(-0.25, 0.25))
-			g.collider(Vector3(p.x, size.y + s2.y * 0.5, p.z), s2)
+			var top := Vector3(p.x + rng.randf_range(-0.05, 0.05), size.y + s2.y * 0.5, p.z)
+			crate(c, top, s2, false, rng.randf_range(-0.25, 0.25))
+			g.collider(top, s2)
 
 
 ## Решётка на выходной двери и рычаг на стене.
@@ -601,6 +624,8 @@ func _add_furniture(c: Chamber, pillars: Array, used: Dictionary, keep: Array, w
 	var big := c.kind == Chamber.Kind.BIG
 	if wardrobes < 0:
 		wardrobes = rng.randi_range(3, 4) if big else rng.randi_range(1, 3)
+	if c.index % 2 == 0 and not c.is_safe() and c.index > 0:
+		wardrobes = maxi(4 if coop_layout and c.kind != Chamber.Kind.LOCKED else 2, wardrobes)
 	if stands < 0:
 		stands = rng.randi_range(3, 5) if big else rng.randi_range(1, 3)
 	if c.kind == Chamber.Kind.LOCKED:
@@ -624,7 +649,7 @@ func _add_furniture(c: Chamber, pillars: Array, used: Dictionary, keep: Array, w
 		var inward := 1.0 if s["left"] else -1.0
 		ns.position = Vector3(s["x"] + inward * (Nightstand.D * 0.5 + 0.02), 0, s["z"])
 		ns.rotation.y = PI * 0.5 if s["left"] else -PI * 0.5
-		ns.locked = rng.randf() < 0.22 and c.index > 3
+		ns.locked = rng.randf() < 0.22 and c.index > 3 and not (i == 0 and c.kind == Chamber.Kind.LOCKED)
 		for d in 2:
 			ns.contents[d] = _roll_loot(ns.locked, zone)
 		c.add_child(ns)

@@ -143,7 +143,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if input_locked or hidden or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event.is_action_pressed("jump") and jump_enabled and is_on_floor() and not is_crouching:
 		velocity.y = jump_velocity
@@ -152,6 +152,13 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Спрятаться в шкафу: тело внутри, коллизия выключена.
 func enter_hide(xf: Transform3D) -> void:
 	hidden = true
+	is_crouching = false
+	_height = stand_height
+	_apply_height(_height)
+	bob_weight = 0.0
+	_land_offset = 0.0
+	_tilt = 0.0
+	head.position = Vector3.UP * _eye_y
 	velocity = Vector3.ZERO
 	collision.disabled = true
 	is_sprinting = false

@@ -66,7 +66,7 @@ func _make_slot(i: int, pos: Vector2) -> Dictionary:
 	vp.size = Vector2i(120, 120)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_4X
+	vp.msaa_3d = Viewport.MSAA_2X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	svc.add_child(vp)
 	var pivot := Node3D.new()
@@ -181,6 +181,7 @@ func _set_model(s: Dictionary, id: String) -> void:
 	s["id"] = id
 	var pivot: Node3D = s["pivot"]
 	for c in pivot.get_children():
+		pivot.remove_child(c)
 		c.queue_free()
 	s["model"] = null
 	var vp: SubViewport = s["vp"]
@@ -207,7 +208,7 @@ func _set_model(s: Dictionary, id: String) -> void:
 	cam.position = Vector3(0, 0, radius / tan(deg_to_rad(cam.fov * 0.5)) * 1.08)
 	cam.near = 0.002
 	s["model"] = m
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if s == _slots[selected] else SubViewport.UPDATE_ONCE
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _select(i: int, show_name := true) -> void:
@@ -216,7 +217,7 @@ func _select(i: int, show_name := true) -> void:
 		var s := _slots[k]
 		var on := k == selected
 		var vp: SubViewport = s["vp"]
-		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_ONCE
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		if not on and s["model"] != null:
 			(s["pivot"] as Node3D).rotation = Vector3.ZERO
 		if on:
@@ -286,14 +287,24 @@ func select_slot(i: int) -> void:
 	Audio.ui("hover", -8.0)
 
 
+var _preview_time := 0.0
+
 func _process(delta: float) -> void:
 	_t += delta
 	var s := _slots[selected]
-	if s["model"] != null:
-		(s["pivot"] as Node3D).rotation.y += delta * 1.1
+	_preview_time += delta
+	if _preview_time >= 1.0/30.0:
+		if s["model"] != null and is_visible_in_tree():
+			(s["pivot"] as Node3D).rotation.y += _preview_time * 1.1
+			(s["vp"] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+		_preview_time = 0.0
 	for k in SLOTS:
 		var sl := _slots[k]
 		var target := 1.0 if k == selected else 0.0
+		if absf(sl["lift"]-target)<0.0005 and sl["snap"]<=0.0 and sl["flash"]<=0.0:
+			if sl["ratio"]>=0.0 and sl["ratio"]<0.25:
+				(sl["over"] as Control).queue_redraw()
+			continue
 		sl["lift"] = lerpf(sl["lift"], target, 1.0 - exp(-16.0 * delta))
 		sl["snap"] = move_toward(sl["snap"], 0.0, delta * 4.5)
 		sl["flash"] = move_toward(sl["flash"], 0.0, delta * 3.0)
@@ -305,6 +316,8 @@ func _process(delta: float) -> void:
 	_name_time += delta
 	if _name_time > 2.5:
 		_caption.modulate.a = move_toward(_caption.modulate.a, 0.0, delta * 1.5)
+	if _caption.modulate.a <= 0.0 and _name_time > 2.5:
+		return
 	_lift_shown = lerpf(_lift_shown, caption_lift, 1.0 - exp(-10.0 * delta))
 	_caption.reset_size()
 	_caption.position = Vector2((TOTAL_W - _caption.size.x) * 0.5, -24.0 - _lift_shown - _caption.size.y)

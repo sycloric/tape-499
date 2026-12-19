@@ -154,6 +154,9 @@ func _host() -> void:
 	Net.host_start(false)
 	await wait_for(func(): return _game() != null and Net.session != null, 30.0)
 	game = _game()
+	if game and game._cutscene:
+		game._cutscene._finish()
+		await get_tree().process_frame
 	game._next_monster = 9999
 	var seen := await wait_for(func(): return Net.session.puppets.size() >= n - 1 and remote_rooms().size() >= n - 1, 30.0)
 	ok("puppets visible", seen, str(remote_rooms()))
@@ -350,6 +353,9 @@ func _client() -> void:
 	ok("joined host's room", await join_room_of(1))
 	await wait_for(func(): return _game() != null and Net.session != null, 40.0)
 	game = _game()
+	if game and game._cutscene:
+		game._cutscene._finish()
+		await get_tree().process_frame
 	await wait(1.0)
 	var d0: Door = await _door_wait(0)
 	var opened := await wait_for(func(): return d0.is_open, 20.0)

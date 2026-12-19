@@ -11,11 +11,11 @@
 
 | Файл | Где играет | Откуда |
 |---|---|---|
-| music/menu.ogg | главное меню | трек владельца игры, сделан в Gemini |
-| music/explore.ogg | зона 1 | трек владельца игры «Static Lullaby», Gemini |
-| music/dark.ogg | тёмная комната, зоны 1-2 | трек владельца игры «Pressure Chamber», Gemini |
-| music/danger.ogg | зоны 3 и 5 | трек владельца игры «Signal Loss», Gemini |
-| music/credits.ogg | экран «Авторы» | трек владельца игры «Last Light», Gemini |
+| music/menu.ogg | главное меню | трек владельца игры |
+| music/explore.ogg | зона 1 | трек владельца игры «Static Lullaby» |
+| music/dark.ogg | тёмная комната, зоны 1-2 | трек владельца игры «Pressure Chamber» |
+| music/danger.ogg | зоны 3 и 5 | трек владельца игры «Signal Loss» |
+| music/credits.ogg | экран «Авторы» | трек владельца игры «Last Light» |
 | music/explore_2.ogg | зона 2 | ElevenLabs Music: минималистичный тёмный эмбиент для пустых комнат, далёкая музыкальная шкатулка |
 | music/dark_2.ogg | тёмная комната, зоны 3-5 | ElevenLabs Music: напряжённый хоррор, заперт в полной темноте |
 | music/danger_2.ogg | зона 4 | ElevenLabs Music: тёмный саспенс, около 80 BPM, что-то охотится |

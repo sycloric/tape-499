@@ -14,7 +14,7 @@ const X1 := 14.0
 const ZF := 0.0
 const ZB := -34.0
 const H := 7.0
-const EYE := Vector3(0, 5.6, -31.2)
+const EYE := Vector3(0, 5.15, -31.2)
 
 var boss: Monster
 var beams: Array[SpotLight3D] = []
@@ -47,13 +47,14 @@ func build() -> void:
 	geo.box("trim", Vector3(0, 0.55, -29.0), Vector3(9.0, 1.1, 1.2))
 	geo.collider(Vector3(0, 0.55, -29.0), Vector3(9.0, 1.1, 1.2))
 	geo.commit(self, mats, true)
+	_dress_desk()
 	add_lamps(X0, X1, ZF, ZB, H, 5.0, 2)
 	_exit_panel = make_panel(Vector3(0, 1.3, ZF - 0.05), Vector3(2.2, 2.6, 0.12), Color(0.18, 0.12, 0.08))
 	# сам босс за стойкой
 	boss = Monster.new()
 	boss.id = "concierge"
 	boss.height = 8.0
-	boss.position = Vector3(0, 3.6, -32.2)
+	boss.position = Vector3(0, 2.85, -32.2)   # макушка под потолком, низ рисунка за стойкой
 	add_child(boss)
 	boss.visual.glow_energy = 3.0
 	boss.visual.light.omni_range = 12.0
@@ -67,7 +68,7 @@ func build() -> void:
 		s.spot_angle = 13.0
 		s.spot_attenuation = 0.4
 		s.shadow_enabled = true
-		s.light_volumetric_fog_energy = 4.0
+		s.light_volumetric_fog_energy = 1.3
 		s.visible = i == 0
 		add_child(s)
 		beams.append(s)
@@ -92,6 +93,37 @@ func build() -> void:
 		add_child(bell)
 		_bell_nodes.append(bell)
 	trigger(Vector3(0, 1.2, ZF + 4.0), Vector3(2.2, 2.4, 2.0), func(): if _chase: win())
+
+
+## Стойка: латунная столешница, филёнки и лампы. Без света она терялась в
+## тумане, и казалось, что Консьерж обрезан по пояс и висит в воздухе.
+func _dress_desk() -> void:
+	var wood := Color(0.2, 0.085, 0.045)
+	var brass := Color(0.78, 0.55, 0.22)
+	var parts := [[Vector3(9.5, 0.1, 1.6), Vector3(0, 1.15, -29.0), wood.darkened(0.25)], [Vector3(9.54, 0.035, 0.03), Vector3(0, 1.15, -28.19), brass],
+		[Vector3(9.06, 0.16, 0.06), Vector3(0, 0.08, -28.39), wood.darkened(0.4)], [Vector3(9.06, 0.03, 0.03), Vector3(0, 0.98, -28.385), brass]]
+	for i in 7:
+		var x := -3.78 + i * 1.26
+		parts.append([Vector3(1.08, 0.7, 0.05), Vector3(x, 0.55, -28.385), wood])
+		parts.append([Vector3(0.86, 0.48, 0.05), Vector3(x, 0.55, -28.37), wood.lightened(0.07)])
+	for p in parts:
+		var m := BossArena.simple_mesh(p[0], p[2])
+		m.position = p[1]
+		add_child(m)
+	for x in [-3.6, 3.6]:
+		var stem := BossArena.simple_mesh(Vector3(0.05, 0.42, 0.05), brass)
+		stem.position = Vector3(x, 1.41, -28.7)
+		add_child(stem)
+		var shade := BossArena.simple_mesh(Vector3(0.55, 0.16, 0.24), Color(0.1, 0.42, 0.2), 0.9)
+		shade.position = Vector3(x, 1.66, -28.65)
+		add_child(shade)
+		var glow := OmniLight3D.new()
+		glow.position = Vector3(x * 0.85, 1.5, -27.5)
+		glow.light_color = Color(1.0, 0.78, 0.46)
+		glow.light_energy = 1.6
+		glow.omni_range = 5.0
+		glow.light_volumetric_fog_energy = 0.2
+		add_child(glow)
 
 
 func spawn_transform() -> Transform3D:

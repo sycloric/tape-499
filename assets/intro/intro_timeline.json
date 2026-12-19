@@ -1,60 +1,414 @@
 {
-  "length": 38.0,
+  "length": 31.4,
   "rec_label": "OCT.31 1997",
-  "camera": {"file": "intro_camera.glb", "node": "CamRig", "clip": "Intro", "fov": 72},
-  "arms": {"file": "intro_arms.glb", "clips": {"idle": "Idle", "reach": "Reach", "wipe": "Wipe"}, "follow_world_up": 1.0},
-  "walk": {"from": 0.0, "to": 13.4, "stride": 0.74, "bob": 0.035, "step_db": -7.0},
+  "camera": {
+    "file": "intro_camera.glb",
+    "node": "CamRig",
+    "clip": "Intro",
+    "fov": 72
+  },
+  "walk": {
+    "from": 0.0,
+    "to": 14.5,
+    "stride": 0.74,
+    "bob": 0.03,
+    "step_db": -7.0
+  },
   "events": [
-    {"t": 0.0, "do": "black"},
-    {"t": 0.0, "do": "ambience", "file": "in_forest_bed", "db": -5.0, "fade": 2.5},
-    {"t": 0.0, "do": "handheld", "deg": 0.5},
-    {"t": 0.35, "do": "sound", "file": "in_rec_beep", "db": -8.0},
-    {"t": 0.4, "do": "rec", "on": true},
-    {"t": 0.5, "do": "fade_in", "time": 2.0},
-    {"t": 5.1, "do": "sound", "file": "in_twig_snap", "db": -3.0},
-    {"t": 13.3, "do": "sound", "file": "in_rumble", "db": -1.0},
-    {"t": 13.3, "do": "shake", "amount": 0.35, "time": 2.6},
-    {"t": 14.3, "do": "cracks", "time": 1.6},
-    {"t": 14.3, "do": "sound", "file": "in_ground_crack", "db": 0.0},
-    {"t": 14.4, "do": "shake", "amount": 0.7, "time": 1.6},
-    {"t": 15.95, "do": "collapse"},
-    {"t": 15.95, "do": "sound", "file": "in_collapse", "db": 1.0},
-    {"t": 15.95, "do": "shake", "amount": 1.4, "time": 0.6},
-    {"t": 16.05, "do": "sound", "file": "in_fall_wind", "db": -1.0},
-    {"t": 16.1, "do": "ambience_stop", "file": "in_forest_bed", "fade": 1.6},
-    {"t": 16.2, "do": "static", "amount": 0.25, "decay": 2.0},
-    {"t": 18.4, "do": "sound", "file": "in_impact", "db": 2.0},
-    {"t": 18.4, "do": "flash", "amount": 0.55},
-    {"t": 18.4, "do": "static", "amount": 1.0, "decay": 2.6},
-    {"t": 18.4, "do": "shake", "amount": 1.2, "time": 0.4},
-    {"t": 18.4, "do": "rec", "on": false},
-    {"t": 18.4, "do": "environment", "name": "room"},
-    {"t": 18.4, "do": "lens", "dirt": 1.0, "crack": 0.0, "clean": 0.0},
-    {"t": 18.4, "do": "handheld", "deg": 0.0},
-    {"t": 18.55, "do": "sound", "file": "in_cam_clatter", "db": -3.0},
-    {"t": 18.6, "do": "ambience", "file": "res://assets/audio/v2/ambience/z0_office_bed.ogg", "db": -9.0, "fade": 3.0},
-    {"t": 20.3, "do": "sound", "file": "res://assets/audio/v2/oneshots/stone_fall_1.ogg", "db": -6.0},
-    {"t": 21.0, "do": "static", "amount": 0.35, "decay": 0.6},
-    {"t": 21.6, "do": "sound", "file": "res://assets/audio/sfx/el_breath_exhausted.ogg", "db": -8.0},
-    {"t": 22.6, "do": "sound", "file": "res://assets/audio/v2/oneshots/stone_fall_2.ogg", "db": -12.0},
-    {"t": 22.8, "do": "carpet_steps", "count": 4, "interval": 0.62, "db": -14.0},
-    {"t": 24.8, "do": "arms", "clip": "reach"},
-    {"t": 27.3, "do": "sound", "file": "in_pickup", "db": -2.0},
-    {"t": 27.5, "do": "handheld", "deg": 0.8},
-    {"t": 28.0, "do": "static", "amount": 0.5, "decay": 0.5},
-    {"t": 28.1, "do": "arms", "clip": "idle"},
-    {"t": 30.35, "do": "arms", "clip": "wipe"},
-    {"t": 30.6, "do": "wipe", "time": 2.6},
-    {"t": 30.75, "do": "sound", "file": "in_wipe_1", "db": -4.0},
-    {"t": 31.3, "do": "sound", "file": "in_wipe_2", "db": -4.0},
-    {"t": 31.85, "do": "sound", "file": "in_wipe_3", "db": -4.0},
-    {"t": 32.4, "do": "sound", "file": "in_wipe_1", "db": -5.0, "pitch": 1.08},
-    {"t": 34.4, "do": "arms", "clip": "idle"},
-    {"t": 34.5, "do": "sound", "file": "in_tape_whirr", "db": -6.0},
-    {"t": 34.9, "do": "static", "amount": 0.6, "decay": 0.5},
-    {"t": 35.0, "do": "sound", "file": "in_rec_beep", "db": -6.0},
-    {"t": 35.1, "do": "rec", "on": true, "label": "TAPE 499"},
-    {"t": 36.4, "do": "fade_out", "time": 1.5},
-    {"t": 38.0, "do": "end"}
+    {
+      "t": 0.0,
+      "do": "black"
+    },
+    {
+      "t": 0.0,
+      "do": "ambience",
+      "file": "in_forest_bed",
+      "db": -9.0,
+      "fade": 2.5
+    },
+    {
+      "t": 0.0,
+      "do": "handheld",
+      "deg": 0.6
+    },
+    {
+      "t": 0.0,
+      "do": "lamp",
+      "energy": 5.0
+    },
+    {
+      "t": 0.0,
+      "do": "watcher",
+      "at": [
+        -5.9,
+        -21.9
+      ]
+    },
+    {
+      "t": 0.35,
+      "do": "sound",
+      "file": "in_rec_beep",
+      "db": -12.0
+    },
+    {
+      "t": 0.4,
+      "do": "rec",
+      "on": true
+    },
+    {
+      "t": 0.5,
+      "do": "fade_in",
+      "time": 2.4
+    },
+    {
+      "t": 1.6,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/wind_gust_1.ogg",
+      "db": -10
+    },
+    {
+      "t": 4.75,
+      "do": "sound",
+      "file": "in_twig_snap",
+      "db": -2.0
+    },
+    {
+      "t": 5.0,
+      "do": "handheld",
+      "deg": 0.9
+    },
+    {
+      "t": 6.1,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/deep_groan_2.ogg",
+      "db": -13,
+      "pitch": 0.8
+    },
+    {
+      "t": 6.9,
+      "do": "ambience_stop",
+      "file": "in_forest_bed",
+      "fade": 1.2
+    },
+    {
+      "t": 7.0,
+      "do": "flicker",
+      "time": 0.8
+    },
+    {
+      "t": 7.05,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/light_buzz_2.ogg",
+      "db": -12
+    },
+    {
+      "t": 7.4,
+      "do": "watcher"
+    },
+    {
+      "t": 7.8,
+      "do": "dread",
+      "time": 6.0,
+      "fog": 0.07,
+      "ambient": 1.2,
+      "moon": 0.45
+    },
+    {
+      "t": 8.0,
+      "do": "ambience",
+      "file": "res://assets/audio/v2/ambience/z4_depth_bed.ogg",
+      "db": -9.0,
+      "fade": 5.0
+    },
+    {
+      "t": 8.5,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_breath_exhausted.ogg",
+      "db": -9
+    },
+    {
+      "t": 9.3,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/distant_steps_2.ogg",
+      "db": -8,
+      "pitch": 0.9
+    },
+    {
+      "t": 10.2,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_heartbeat.ogg",
+      "db": -12
+    },
+    {
+      "t": 11.2,
+      "do": "watcher",
+      "at": [
+        0.1,
+        -39.0
+      ]
+    },
+    {
+      "t": 11.4,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_heartbeat.ogg",
+      "db": -9
+    },
+    {
+      "t": 11.7,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/wind_gust_3.ogg",
+      "db": -11,
+      "pitch": 0.8
+    },
+    {
+      "t": 12.1,
+      "do": "flicker",
+      "time": 0.5
+    },
+    {
+      "t": 12.35,
+      "do": "watcher",
+      "at": [
+        0.05,
+        -34.0
+      ]
+    },
+    {
+      "t": 12.35,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/distant_thud_3.ogg",
+      "db": -9
+    },
+    {
+      "t": 12.5,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_heartbeat.ogg",
+      "db": -6
+    },
+    {
+      "t": 12.9,
+      "do": "flicker",
+      "time": 0.5
+    },
+    {
+      "t": 13.15,
+      "do": "watcher",
+      "at": [
+        0.0,
+        -29.4
+      ]
+    },
+    {
+      "t": 13.15,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_echo_far.ogg",
+      "db": -9,
+      "pitch": 0.85
+    },
+    {
+      "t": 13.2,
+      "do": "handheld",
+      "deg": 1.6
+    },
+    {
+      "t": 14.1,
+      "do": "flicker",
+      "time": 0.7
+    },
+    {
+      "t": 14.4,
+      "do": "ambience_stop",
+      "file": "res://assets/audio/v2/ambience/z4_depth_bed.ogg",
+      "fade": 0.5
+    },
+    {
+      "t": 14.45,
+      "do": "watcher"
+    },
+    {
+      "t": 14.8,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_breath_exhausted.ogg",
+      "db": -13
+    },
+    {
+      "t": 15.3,
+      "do": "sound",
+      "file": "in_rumble",
+      "db": -14.0
+    },
+    {
+      "t": 15.4,
+      "do": "shake",
+      "amount": 0.15,
+      "time": 0.6
+    },
+    {
+      "t": 15.95,
+      "do": "shake",
+      "amount": 0.9,
+      "time": 0.5
+    },
+    {
+      "t": 16.05,
+      "do": "sound",
+      "file": "in_fall_wind",
+      "db": -5.0
+    },
+    {
+      "t": 16.2,
+      "do": "static",
+      "amount": 0.25,
+      "decay": 2.0
+    },
+    {
+      "t": 18.3,
+      "do": "lamp",
+      "energy": 0.0
+    },
+    {
+      "t": 18.4,
+      "do": "sound",
+      "file": "in_impact",
+      "db": -2.0
+    },
+    {
+      "t": 18.4,
+      "do": "flash",
+      "amount": 0.55
+    },
+    {
+      "t": 18.4,
+      "do": "static",
+      "amount": 1.0,
+      "decay": 2.6
+    },
+    {
+      "t": 18.4,
+      "do": "shake",
+      "amount": 1.2,
+      "time": 0.4
+    },
+    {
+      "t": 18.4,
+      "do": "rec",
+      "on": false
+    },
+    {
+      "t": 18.4,
+      "do": "environment",
+      "name": "room"
+    },
+    {
+      "t": 18.4,
+      "do": "lens",
+      "dirt": 1.0,
+      "crack": 0.0,
+      "clean": 0.0
+    },
+    {
+      "t": 18.4,
+      "do": "handheld",
+      "deg": 0.0
+    },
+    {
+      "t": 18.49,
+      "do": "sound",
+      "file": "res://assets/audio/v2/oneshots/distant_thud_2.ogg",
+      "db": -10,
+      "pitch": 0.85
+    },
+    {
+      "t": 18.55,
+      "do": "sound",
+      "file": "in_cam_clatter",
+      "db": -7.0
+    },
+    {
+      "t": 18.6,
+      "do": "ambience",
+      "file": "res://assets/audio/v2/ambience/z0_office_bed.ogg",
+      "db": -9.0,
+      "fade": 3.0
+    },
+    {
+      "t": 20.4,
+      "do": "static",
+      "amount": 0.35,
+      "decay": 0.6
+    },
+    {
+      "t": 20.6,
+      "do": "sound",
+      "file": "res://assets/audio/sfx/el_breath_exhausted.ogg",
+      "db": -9,
+      "pitch": 1.0
+    },
+    {
+      "t": 21.6,
+      "do": "sound",
+      "file": "res://assets/audio/v2/footsteps/carpet_walk_2.ogg",
+      "db": -17,
+      "pitch": 0.8
+    },
+    {
+      "t": 22.3,
+      "do": "sound",
+      "file": "res://assets/audio/v2/footsteps/carpet_walk_3.ogg",
+      "db": -13,
+      "pitch": 0.85
+    },
+    {
+      "t": 22.75,
+      "do": "sound",
+      "file": "in_pickup",
+      "db": -5,
+      "pitch": 1.0
+    },
+    {
+      "t": 23.2,
+      "do": "handheld",
+      "deg": 0.8
+    },
+    {
+      "t": 23.4,
+      "do": "lens_clear",
+      "time": 3.0
+    },
+    {
+      "t": 27.3,
+      "do": "sound",
+      "file": "in_tape_whirr",
+      "db": -6,
+      "pitch": 1.0
+    },
+    {
+      "t": 27.6,
+      "do": "static",
+      "amount": 0.4,
+      "decay": 0.5
+    },
+    {
+      "t": 27.7,
+      "do": "sound",
+      "file": "in_rec_beep",
+      "db": -10,
+      "pitch": 1.0
+    },
+    {
+      "t": 27.8,
+      "do": "rec",
+      "on": true,
+      "label": "TAPE 499"
+    },
+    {
+      "t": 29.9,
+      "do": "fade_out",
+      "time": 1.4
+    },
+    {
+      "t": 31.4,
+      "do": "end"
+    }
   ]
 }

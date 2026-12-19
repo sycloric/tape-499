@@ -143,6 +143,16 @@ static func snapshot(o: Node) -> Dictionary:
 
 
 ## Применить чужое состояние.
+func release_cover(peer: int) -> void:
+	for node in objs.values():
+		if is_instance_valid(node) and node is Wardrobe and node.get_meta("occupant_peer",0)==peer:
+			node.set_meta("occupant_peer",0)
+			node.taken_by_remote = false
+	for key in pending.keys():
+		if pending[key].get("peer",0)==peer:
+			pending.erase(key)
+
+
 func apply(nid: String, s: Dictionary) -> void:
 	var o = objs.get(nid)
 	if not is_instance_valid(o):
@@ -201,7 +211,23 @@ func apply(nid: String, s: Dictionary) -> void:
 			ch.lock = Chest.Lock.NONE
 			ch.open()
 	elif o is Wardrobe:
-		(o as Wardrobe).taken_by_remote = bool(s.get("me", false))
+		var w := o as Wardrobe
+		var peer := int(s.get("peer",0))
+		var other := int(w.get_meta("occupant_peer",0))
+		if s.get("me",false):
+			if (not w.occupied or peer < Net.my_id) and (other == 0 or peer < other):
+				if w.occupied:
+					game.yield_cover(w)
+					Net.send("obj",{"n":nid,"s":{"me":false}})
+				w.set_meta("occupant_peer",peer)
+				w.taken_by_remote = true
+				w.open_for(0.56,"items/wardrobe_enter")
+			elif w.occupied:
+				Net.send("obj",{"n":nid,"s":{"me":true}})
+		elif other==peer and w.taken_by_remote:
+			w.set_meta("occupant_peer",0)
+			w.taken_by_remote = false
+			w.open_for(0.47,"items/wardrobe_exit")
 	elif o is PuzzleStation:
 		if s.get("sv", false) and not o.is_solved:
 			# Если головоломку решали и у нас открыто её окно — закрываем.

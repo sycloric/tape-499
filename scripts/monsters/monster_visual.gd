@@ -35,6 +35,12 @@ var light: OmniLight3D
 var particles: GPUParticles3D
 var _mesh: MeshInstance3D
 var _mat: ShaderMaterial
+var _body: Node3D
+var _mask: Node3D
+var _left: Node3D
+var _right: Node3D
+var _pieces: Array[Node] = []
+var _clock := 0.0
 var _frame := 0.0
 var _info := {}
 var _loop := true
@@ -51,7 +57,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("fixed_y", look["fixed_y"])
 	_mat.set_shader_parameter("edge_color", look["edge"])
 	_mat.set_shader_parameter("seed", _seed)
-	if look.get("calm", false):
+	if look.get("calm", false) or Settings.calm():
 		_mat.set_shader_parameter("drops", 0.0)
 	var q := QuadMesh.new()
 	q.size = Vector2(height, height)
@@ -62,6 +68,17 @@ func _ready() -> void:
 	# Шейдер сам поворачивает к камере — не даём отсечь по рамке.
 	_mesh.extra_cull_margin = height
 	add_child(_mesh)
+	if id in ["mannequin", "puppeteer"] and get_parent() is Monster:
+		var model := "effigy" if id == "mannequin" else "marionette"
+		_body = Models.make(model)
+		add_child(_body)
+		_body.position.y = -1.05 if id == "mannequin" else -1.29
+		_mask = Models.part(_body,"Mask")
+		_left = Models.part(_body,"ArmL")
+		_right = Models.part(_body,"ArmR")
+		_pieces = _body.find_children("*","MeshInstance3D",true,false)
+		_mesh.hide()
+		_face_view()
 	light = OmniLight3D.new()
 	light.light_color = look["glow"]
 	light.light_energy = glow_energy
@@ -85,6 +102,8 @@ func play(clip_name: String, restart := true) -> void:
 	fps = _info.get("fps", 12.0)
 	_frame = 0.0
 	_done = false
+	if _body:
+		return
 	_mat.set_shader_parameter("atlas", load(_info["path"]))
 	_mat.set_shader_parameter("cols", _info["cols"])
 	_mat.set_shader_parameter("rows", _info["rows"])
@@ -93,6 +112,12 @@ func play(clip_name: String, restart := true) -> void:
 
 ## Показать конкретный кадр (для манекена: позы без анимации).
 func set_frame(i: int) -> void:
+	if _body and id == "mannequin":
+		_face_view()
+		var pose: Vector3 = [Vector3(-0.2,-0.12,0.12),Vector3(0.51,-1.28,0.32),Vector3(-0.49,-0.17,1.12),Vector3(0.17,-0.72,0.84),Vector3(-0.78,-0.43,0.12)][i % 5]
+		_mask.rotation = Vector3(-0.15,0.11*sin(float(i)),pose.x)
+		_left.rotation = Vector3(-0.21,0,pose.y)
+		_right.rotation = Vector3(-0.34,0,pose.z)
 	_frame = float(i)
 	_mat.set_shader_parameter("frame", i)
 
@@ -133,7 +158,18 @@ func set_alpha(a: float) -> void:
 	_mat.set_shader_parameter("alpha_mul", a)
 
 
+func _face_view() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		var d := camera.global_position - global_position
+		_body.rotation.y = atan2(d.x,d.z)
+
+
 func set_dissolve(v: float) -> void:
+	if _body:
+		_body.visible = v < 0.995
+		for part in _pieces:
+			part.transparency = v
 	_mat.set_shader_parameter("dissolve", v)
 
 
@@ -151,8 +187,21 @@ func set_paused(p: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _body and id == "puppeteer":
+		_clock += delta
+		_face_view()
+		var alert := clip == "tremble"
+		var shake := (0.028 if Settings.calm() else 0.103) if alert else 0.0
+		var beat := sin(_clock*2.3)
+		_body.position.y = -1.29 + beat*0.041
+		_left.rotation.x = -0.17 + sin(_clock*2.7)*0.13 + shake*sin(_clock*39.0)
+		_right.rotation.x = -0.16 - beat*0.15 + shake*cos(_clock*36.0)
+		_mask.rotation = Vector3(-0.18 if alert else 0.07,beat*0.23,0.22*cos(_clock*1.34)+shake*sin(_clock*33.0))
+		light.light_energy = glow_energy * (1.2 if alert else 0.61+beat*0.1)
+		return
 	if _info.is_empty():
 		return
+	var prev := int(_frame)
 	var n := int(_info.get("frames", 1))
 	if not _done and fps > 0.0:
 		_frame += delta * fps
@@ -163,7 +212,8 @@ func _process(delta: float) -> void:
 				_frame = n - 1
 				_done = true
 				clip_finished.emit(clip)
-	_mat.set_shader_parameter("frame", int(_frame))
+	if int(_frame) != prev:
+		_mat.set_shader_parameter("frame", int(_frame))
 	_spike = move_toward(_spike, 0.0, delta * 2.5)
 	var calm: bool = LOOKS.get(id, {}).get("calm", false)
 	var g := clampf(glitch + _spike + (0.5 if not calm and randf() < 0.01 else 0.0), 0.0, 1.0)
@@ -173,7 +223,7 @@ func _process(delta: float) -> void:
 		pulse = 0.004
 	_mat.set_shader_parameter("glitch", g)
 	_mat.set_shader_parameter("smear", smear)
-	light.light_energy = glow_energy * (0.85 + 0.25 * sin(Time.get_ticks_msec() * pulse + _seed)) * (1.0 + _spike)
+	light.light_energy = glow_energy * (0.85 + 0.25 * sin(Time.get_ticks_msec() * pulse + _seed)) * (1.0 if Settings.calm() else 1.0 + _spike)
 
 
 func _make_particles(kind: String, col: Color) -> GPUParticles3D:
@@ -238,6 +288,7 @@ func _make_particles(kind: String, col: Color) -> GPUParticles3D:
 	q.material = dm
 	p.process_material = pm
 	p.draw_pass_1 = q
+	p.fixed_fps = 24
 	p.local_coords = false
 	p.visibility_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
 	return p

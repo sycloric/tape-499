@@ -101,7 +101,7 @@ func _build_anomaly() -> void:
 	if _label_top:
 		_label_top.modulate = Color(0.95, 0.35, 0.28)
 	# Шёпот за дверью, слышен только вблизи.
-	var st: AudioStream = load("res://assets/audio/sfx/mon_changeling_whisper.ogg")
+	var st: AudioStream = preload("res://assets/audio/sfx/mon_changeling_whisper.ogg")
 	if st:
 		st = st.duplicate()
 		if st is AudioStreamOggVorbis:
@@ -199,8 +199,7 @@ func _build() -> void:
 			(slab as MeshInstance3D).material_override = _mat("exit_leaf")
 		elif fake:
 			(slab as MeshInstance3D).material_override = _mat("fake_leaf")
-		else:
-			(slab as MeshInstance3D).material_override = _mat("leaf")
+
 	# Табличка с номером (с обеих сторон, но цифры видны в основном спереди).
 	_box(_leaf, Vector3(0.3, 0.12, 0.008), Vector3(lw * 0.5, 1.68, 0.031), _mat("brass"), false)
 	_label_front = Label3D.new()

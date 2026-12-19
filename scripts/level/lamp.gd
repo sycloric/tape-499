@@ -111,6 +111,8 @@ func hard_flicker(time: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree() and _seq >= 1.0 and _hard <= 0.0 and _flicker_burst <= 0.0:
+		return
 	if Settings.calm():  # щадящий режим: вместо мигания — плавное затухание
 		_process_calm(delta)
 		return
@@ -206,7 +208,12 @@ func _process_calm(delta: float) -> void:
 	_apply(_calm_v)
 
 
+var _last_applied := -10.0
+
 func _apply(v: float) -> void:
+	if is_equal_approx(_last_applied, v):
+		return
+	_last_applied = v
 	_mat.set_shader_parameter("power", v)
 	if light:
 		light.light_energy = _base_energy * v
@@ -247,9 +254,11 @@ func _add_dust() -> void:
 		m.distance_fade_max_distance = 0.3
 		_dust_mesh.material = m
 	_dust = GPUParticles3D.new()
-	_dust.amount = 40
+	_dust.amount = 26
 	_dust.lifetime = 14.0
-	_dust.preprocess = 14.0
+	_dust.preprocess = 0.75
+	_dust.fixed_fps = 20
+	_dust.visibility_range_end = 14.0
 	_dust.process_material = _dust_mat
 	_dust.draw_pass_1 = _dust_mesh
 	_dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

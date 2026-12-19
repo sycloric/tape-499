@@ -263,7 +263,7 @@ func _find_interactable(n: Object) -> Node:
 
 
 func _update_interaction() -> void:
-	if pause_menu.is_open() or _rewinding or _lockpick or PuzzleOverlay.active or not get_tree().get_nodes_in_group("ui_modal").is_empty():
+	if _hide_busy or pause_menu.is_open() or _rewinding or _lockpick or PuzzleOverlay.active or not get_tree().get_nodes_in_group("ui_modal").is_empty():
 		hud.set_prompt("")
 		return
 	if player.hidden:
@@ -279,7 +279,7 @@ func _update_interaction() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _finished or _rewinding or _dead or _lockpick or PuzzleOverlay.active:
+	if _hide_busy or _finished or _rewinding or _dead or _lockpick or PuzzleOverlay.active:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed and not get_tree().paused:
@@ -429,27 +429,78 @@ func hide_in(w: Wardrobe) -> void:
 	_hide_busy = true
 	w.occupied = true
 	_hiding_in = w
-	w.open_for(0.45, "items/wardrobe_enter")
-	get_tree().create_timer(0.22).timeout.connect(func():
-		player.enter_hide(w.hide_transform())
-		ambience.set_hidden(true)
-		_hide_busy = false)
+	_move_into_cover(w, true)
 
 
 func _leave_wardrobe() -> void:
-	if _hide_busy or _hiding_in == null:
+	if _hide_busy or not is_instance_valid(_hiding_in):
 		return
 	_hide_busy = true
-	var w := _hiding_in
-	w.open_for(0.4, "items/wardrobe_exit")
-	ambience.set_hidden(false)
-	if current:
-		ambience.set_room(current)
-	get_tree().create_timer(0.18).timeout.connect(func():
+	_move_into_cover(_hiding_in, false)
+
+
+## Плавная траектория камеры. Момент укрытия остаётся прежним для сетевой игры.
+var _cover_tween: Tween
+var _cover_local: Transform3D
+
+func _move_into_cover(w: Wardrobe, entering: bool) -> void:
+	var cam := player.camera
+	var start := cam.global_transform
+	_cover_local = cam.transform
+	cam.top_level = true
+	cam.global_transform = start
+	player.input_locked = true
+	var calm := Settings.calm()
+	var duration := 0.66 if entering else 0.54
+	var commit := 0.22 if entering else 0.18
+	var target := w.hide_transform()
+	if not entering:
+		target = Transform3D(player.head.global_basis, w.exit_position() + Vector3.UP * (player.stand_height-player.eye_from_top))
+	var via := w.to_global(Vector3(0, 1.51 if calm else 1.35, 0.86))
+	w.open_for(0.56 if entering else 0.47, "items/wardrobe_enter" if entering else "items/wardrobe_exit")
+	_cover_tween = create_tween().set_parallel()
+	_cover_tween.tween_callback(func():
+		if entering:
+			player.enter_hide(w.hide_transform())
+		else:
+			player.exit_hide(w.exit_position())
+			w.occupied = false
+			_hiding_in = null
+			if current:
+				ambience.set_room(current)
+		ambience.set_hidden(entering)
+	).set_delay(commit)
+	_cover_tween.tween_method(func(t: float):
+		var k := smoothstep(0.0 if entering else 0.23, 1.0, t)
+		var pos := start.origin.bezier_interpolate(start.origin, via, target.origin, k)
+		var turn := smoothstep(0.12, 0.95, t)
+		var rot := start.basis.orthonormalized().slerp(target.basis.orthonormalized(), turn)
+		if not calm:
+			rot *= Basis(Vector3.BACK, sin(t * PI * 2.0) * 0.048)
+		cam.global_transform = Transform3D(rot, pos)
+	, 0.0, 1.0, duration)
+	_cover_tween.chain().tween_callback(_end_cover_move)
+
+
+## Если двое начали прятаться в один и тот же кадр, приоритет у меньшего ID.
+func yield_cover(w: Wardrobe) -> void:
+	if w != _hiding_in or not w.occupied:
+		return
+	if _hide_busy:
+		_cover_tween.kill()
+		_end_cover_move()
+	if player.hidden:
 		player.exit_hide(w.exit_position())
-		w.occupied = false
-		_hiding_in = null
-		_hide_busy = false)
+		ambience.set_hidden(false)
+	w.occupied = false
+	_hiding_in = null
+
+
+func _end_cover_move() -> void:
+	player.camera.top_level = false
+	player.camera.transform = _cover_local
+	_hide_busy = false
+	player.input_locked = false
 
 
 # ------------------------------------------------------------ напряжение и события
@@ -543,7 +594,28 @@ func _monster_tick() -> void:
 			kind = k
 			break
 	var delay := randf_range(1.5, 4.5)
-	get_tree().create_timer(delay).timeout.connect(func(): if not AdminState.no_monsters: spawn_monster(kind))  # админ-панель
+	get_tree().create_timer(delay, false).timeout.connect(func():
+		if AdminState.no_monsters or not Net.is_authority() or current == null or _cutscene:
+			return
+		# За время предупреждения игрок мог уже перейти в другую комнату.
+		var threat := kind
+		if kind in ["draft","echo"] and _shelters(current) < _team_size():
+			threat = "rage"
+		spawn_monster(threat))
+
+
+func _shelters(c: Chamber) -> int:
+	var count := 0
+	for w in c.wardrobes:
+		if is_instance_valid(w) and (not w.has_meta("tenant") or not is_instance_valid(w.get_meta("tenant"))):
+			count += 1
+	return count
+
+
+func _team_size() -> int:
+	if not Net.active or not is_instance_valid(Net.session):
+		return 1
+	return maxi(1,Net.session._alive_ids().size() + (0 if Net.session.local_dead else 1))
 
 
 func _busy_monster() -> bool:
@@ -630,7 +702,7 @@ func _warn_echo() -> void:
 	_warning = true
 	_cancel_lockpick()
 	# Эхо без мигания: издалека один звук, вблизи другой.
-	Audio.play_2d("el_echo_far", 3.0, 1.0, &"Scare")
+	Audio.play_2d("el_echo_far", -1.0, 1.0, &"Scare")
 	ambience.hold(14.0)
 	Sfx.duck(-8.0, 6.0, 0.8, 3.0)
 	var rooms := _flyer_rooms()
@@ -722,6 +794,15 @@ func kill(monster_id: String) -> void:
 		if _cutscene == null and _lockpick == null and PuzzleOverlay.active == null:
 			player.input_locked = false
 		return
+	if _hide_busy:
+		_cover_tween.kill()
+		_end_cover_move()
+		if is_instance_valid(_hiding_in):
+			_hiding_in.occupied = false
+			if player.hidden:
+				player.exit_hide(_hiding_in.exit_position())
+			_hiding_in = null
+			ambience.set_hidden(false)
 	if Net.intercept_death(monster_id):
 		return  # онлайн: наблюдаем за живыми напарниками
 	_dead = true
@@ -840,6 +921,10 @@ func _spawn_mannequin() -> void:
 		var p := Vector3(randf_range(c.x0 + 0.8, c.x1 - 0.8), 0.0, randf_range(c.z_back + 0.8, c.z_front - 0.8)) + c.global_position
 		var d := Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length()
 		if d > best_d and d < 13.0:
+			var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP*0.12,p+Vector3.UP*2.08,1)
+			ray.hit_from_inside = true
+			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+				continue
 			best_d = d
 			best = p
 	if best_d < 5.0:
@@ -891,10 +976,12 @@ func _set_red(on: bool) -> void:
 func _maybe_tenant(c: Chamber) -> void:
 	if c == null or c.index < 30 or c.is_safe() or c.wardrobes.size() < 2 or AdminState.no_monsters:  # админ-панель
 		return
+	if _warning or _monster or _shelters(c) <= _team_size():
+		return
 	if randf() > 0.22 + _zone * 0.04:
 		return
 	var w: Wardrobe = c.wardrobes.pick_random()
-	if w.has_meta("tenant"):
+	if w.occupied or w.taken_by_remote or w.has_meta("tenant"):
 		return
 	var t := TenantMonster.new()
 	t.wardrobe = w

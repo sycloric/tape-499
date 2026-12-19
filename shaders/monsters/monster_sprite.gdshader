@@ -43,7 +43,8 @@ vec4 cell(vec2 uv) {
 	int n = max(cols * rows, 1);
 	int fi = ((frame % n) + n) % n;
 	vec2 c = vec2(float(fi % cols), float(fi / cols));
-	uv = clamp(uv, vec2(0.002), vec2(0.998));
+	vec2 pad = max(vec2(0.002), min(vec2(0.12), fwidth(uv)*1.4));
+	uv = clamp(uv, pad, vec2(1.0)-pad);
 	return texture(atlas, (c + uv) / vec2(float(cols), float(rows)));
 }
 
@@ -57,7 +58,7 @@ void fragment() {
 	uv.x += (hash(band + tick * 3.7) - 0.5) * 0.12 * glitch * on;
 	// Мелкая дрожь контура.
 	uv += (texture(noise_tex, uv * 1.5 + vec2(t * 0.7, -t * 0.4)).rg - 0.5) * 0.012 * (0.3 + glitch);
-	float ch = chroma + glitch * 0.02 + smear * 0.015;
+	float ch = chroma*0.38 + glitch * 0.012 + smear * 0.009;
 	vec4 c = cell(uv);
 	float r = cell(uv + vec2(ch, 0.0)).r;
 	float b = cell(uv - vec2(ch, 0.0)).b;
@@ -65,20 +66,22 @@ void fragment() {
 	float a = c.a;
 	// Шлейф при движении — несколько смещённых копий.
 	if (smear > 0.01) {
-		for (int i = 1; i <= 4; i++) {
+		for (int i = 1; i <= 3; i++) {
 			vec4 s = cell(uv + vec2(smear * 0.06 * float(i), 0.0));
 			col = mix(col, s.rgb, s.a * (0.35 / float(i)) * (1.0 - a * 0.6));
 			a = max(a, s.a * (0.55 - 0.1 * float(i)));
 		}
 	}
 	// Растворение в дым: шум режет альфу, по краю — светящаяся кайма.
+	if (dissolve > 0.001) {
 	float nz = texture(noise_tex, uv * 2.3 + vec2(0.0, -t * 0.25)).r;
 	float cut = smoothstep(dissolve - 0.08, dissolve + 0.02, nz * 0.98 + 0.02 - (1.0 - uv.y) * dissolve * 0.3);
 	float edge = (1.0 - smoothstep(0.0, 0.12, abs(nz - dissolve))) * step(0.001, dissolve);
 	a *= mix(1.0, cut, step(0.001, dissolve));
 	col += edge_color.rgb * edge * 2.0 * c.a;
+	}
 	// Редкие «пропадания» кадра.
-	float drop = step(0.985 - glitch * 0.05, hash(floor(t * 20.0) + seed));
+	float drop = step(1.0 - glitch * 0.073, hash(floor(t * 20.0) + seed));
 	a *= 1.0 - drop * 0.6 * drops;
 	ALBEDO = col * tint.rgb * brightness;
 	ALPHA = clamp(a * alpha_mul * tint.a, 0.0, 1.0);

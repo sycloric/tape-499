@@ -395,10 +395,8 @@ func duck(amount_db := -12.0, hold := 1.2, attack := 0.05, release := 1.6) -> vo
 	_duck_tween = create_tween().set_parallel(true)
 	for e in fx:
 		_duck_tween.tween_property(e, "volume_db", amount_db, attack)
-	_duck_tween.chain().tween_interval(hold)
-	_duck_tween.chain().set_parallel(true)
 	for e in fx:
-		_duck_tween.tween_property(e, "volume_db", 0.0, release)
+		_duck_tween.tween_property(e, "volume_db", 0.0, release).set_delay(attack + hold)
 
 
 ## Всё глухо (игрок в шкафу). Музыка не глушится.

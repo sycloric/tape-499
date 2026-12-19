@@ -27,7 +27,7 @@ var _glint: OmniLight3D
 func _ready() -> void:
 	var path := "res://assets/models/chest_%s.glb" % tier
 	if ResourceLoader.exists(path):
-		_model = (load(path) as PackedScene).instantiate()
+		_model = Models.make(path.get_file().get_basename())
 		add_child(_model)
 		_lid = Models.part(_model, "Lid")
 		_padlock = Models.part(_model, "Padlock")

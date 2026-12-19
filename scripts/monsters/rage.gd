@@ -32,7 +32,7 @@ func _ready() -> void:
 	_whisper.volume_db = -40.0
 	add_child(_whisper)
 	_whisper.play()
-	Audio.play_3d("el_rage_appear", global_position, get_parent(), 6.0, 1.0, 40.0)
+	Audio.play_3d("el_rage_appear", global_position, get_parent(), -3.5, 1.0, 40.0)
 	materialize(0.6)
 
 
@@ -61,7 +61,7 @@ func affect(player: Player, delta: float) -> float:
 		visual.play("attack")
 	elif intensity < 0.2 and visual.clip == "attack":
 		visual.play("idle")
-	_whisper.volume_db = lerpf(-30.0, 2.0, intensity) if sees else -40.0
+	_whisper.volume_db = lerpf(-30.0, -1.5, intensity) if sees else -40.0
 	return DPS * intensity * delta
 
 
@@ -69,7 +69,7 @@ func leave() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	Audio.play_3d("el_rage_leave", global_position, get_parent(), 2.0, 1.0, 40.0)
+	Audio.play_3d("el_rage_leave", global_position, get_parent(), -3.0, 1.0, 40.0)
 	var tw := vanish(0.5, false)
 	tw.tween_callback(func():
 		finished.emit()

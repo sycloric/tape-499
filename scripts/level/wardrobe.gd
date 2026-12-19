@@ -8,6 +8,8 @@ const D := 0.62
 const H := 2.1
 
 var occupied := false
+var _swing: Tween
+var _cycle := 0
 ## Онлайн: в шкафу сидит напарник (в один шкаф помещается только один).
 var taken_by_remote := false
 var _door_l: Node3D
@@ -61,7 +63,7 @@ func interact(player: Node) -> void:
 
 ## Где стоит камера, когда игрок внутри (смотрит наружу).
 func hide_transform() -> Transform3D:
-	var local := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.55, 0.02))
+	var local := Transform3D(Basis(Vector3.UP, PI), Vector3(0.168, 1.57, 0.035))
 	return global_transform * local
 
 
@@ -72,7 +74,10 @@ func exit_position() -> Vector3:
 
 func swing(open: bool, time := 0.35) -> void:
 	var a := deg_to_rad(95.0) if open else 0.0
-	var tw := create_tween().set_parallel()
+	if _swing and _swing.is_valid():
+		_swing.kill()
+	_swing = create_tween().set_parallel().set_ease(Tween.EASE_OUT if open else Tween.EASE_IN_OUT)
+	var tw := _swing
 	if _door_l:
 		tw.tween_property(_door_l, "rotation:y", -a, time).set_trans(Tween.TRANS_QUAD)
 	if _door_r:
@@ -87,7 +92,11 @@ func open_for(seconds: float, sound := "") -> void:
 	else:
 		Audio.play_3d("el_wardrobe_open", global_position + Vector3(0, 1.2, 0.3), self, 2.0, randf_range(0.95, 1.05))
 	swing(true, 0.28)
-	get_tree().create_timer(seconds).timeout.connect(func():
+	_cycle += 1
+	var cycle := _cycle
+	get_tree().create_timer(seconds, false).timeout.connect(func():
+		if not is_instance_valid(self) or not is_inside_tree() or cycle != _cycle:
+			return
 		swing(false, 0.3)
 		if sound == "":
 			Audio.play_3d("el_wardrobe_close", global_position + Vector3(0, 1.2, 0.3), self, 2.0, randf_range(0.95, 1.05)))

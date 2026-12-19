@@ -1,15 +1,13 @@
 class_name IntroForestCutscene
 extends Control
-## Вступительная катсцена «в движке»: прогулка по вечернему лесу, земля
-## трескается и проваливается, падение в шахту, камера (видеокамера, через
-## которую идёт вся картинка игры) выпадает из рук и лежит на полу подвала,
-## рука поднимает её и рукавом протирает объектив — начинается игра.
+## Вступительная катсцена «в движке»: ночной лес, между стволами кто-то стоит,
+## земля перестаёт держать и камера проваливается сквозь неё в подвал. Падает
+## на пол, лежит, потом её плавно поднимают — самого человека в кадре нет.
 ##
-## Всё, что можно заменить своим, лежит в res://assets/intro/ (см. README_INTRO.md):
+## Всё, что можно заменить своим, лежит в res://assets/intro/:
 ##   intro_camera.glb  — путь камеры (пустышка CamRig, клип Intro);
-##   intro_arms.glb    — руки (скелет Arms, клипы Reach, Wipe, Idle);
-##   intro_forest.glb  — лес, Chunk_* (куски земли), Crack_* (трещины), шахта;
-##   intro_timeline.json — когда что происходит: звуки, тряска, провал, руки, затемнения.
+##   intro_forest.glb  — лес, Watcher (силуэт), Void (пустота под землёй);
+##   intro_timeline.json — когда что происходит.
 ## Катсцену запускает CutscenePlayer (scenes/cutscenes/intro.tscn), он же даёт
 ## VHS-плёнку поверх и пропуск по удержанию E / Esc / Пробела.
 
@@ -30,11 +28,13 @@ var _vp: SubViewport
 var _cam: Camera3D
 var _rig: Node3D             ## Пустышка CamRig из intro_camera.glb.
 var _cam_anim: AnimationPlayer
-var _arms_root: Node3D
-var _arms_anim: AnimationPlayer
+var _watcher: Node3D
+var _lamp: SpotLight3D       ## Накамерный свет.
+var _lamp_energy := 0.0
+var _flicker_from := -1.0
+var _flicker_time := 0.0
 var _forest: Node3D
-var _chunks: Array[MeshInstance3D] = []
-var _cracks: Array[Node3D] = []
+var _streams := {}
 var _env_forest: Environment
 var _env_room: Environment
 var _we: WorldEnvironment
@@ -52,10 +52,6 @@ var _shake_time := 0.0
 var _shake_total := 0.0
 var _static := 0.0
 var _static_decay := 1.0
-var _wipe_from := -1.0
-var _wipe_to := -1.0
-var _cracks_from := -1.0
-var _cracks_time := 1.0
 var _prev_pos := Vector3.INF
 var _walk_dist := 0.0
 var _next_step_dist := 0.6
@@ -81,9 +77,14 @@ func _ready() -> void:
 	_build_world()
 	_build_overlays()
 	_events = (tl.get("events", []) as Array).duplicate()
+	for event in _events:
+		if event.has("file"):
+			_stream(str(event["file"]))
+	for step in STEP_FILES + CARPET_STEPS:
+		_stream(step)
 	_events.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	_cam_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_cam_anim.play(str(tl["camera"].get("clip", "Intro")))
-	_arms_play(str(tl["arms"]["clips"].get("idle", "Idle")))
 	_process(0.0)
 
 
@@ -95,7 +96,7 @@ func _load_timeline() -> void:
 			tl = parsed
 	if tl.is_empty():
 		push_error("intro_timeline.json не прочитан")
-		tl = {"camera": {}, "arms": {"clips": {}}, "events": []}
+		tl = {"camera": {}, "events": []}
 	length = float(tl.get("length", 38.0))
 
 
@@ -116,33 +117,33 @@ func _build_viewport() -> void:
 
 
 func _build_world() -> void:
-	# Окружение леса: сумерки, туман, низкое тёплое солнце.
+	# Окружение леса: почти ночь, холодный туман, луна за деревьями.
 	_env_forest = Environment.new()
 	var sky := Sky.new()
 	var ps := ProceduralSkyMaterial.new()
-	ps.sky_top_color = Color(0.2, 0.24, 0.36)
-	ps.sky_horizon_color = Color(0.78, 0.52, 0.36)
-	ps.ground_horizon_color = Color(0.2, 0.16, 0.13)
-	ps.ground_bottom_color = Color(0.03, 0.03, 0.03)
-	ps.sun_angle_max = 20.0
+	ps.sky_top_color = Color(0.03, 0.042, 0.06)
+	ps.sky_horizon_color = Color(0.15, 0.195, 0.22)
+	ps.ground_horizon_color = Color(0.03, 0.04, 0.045)
+	ps.ground_bottom_color = Color(0.0, 0.0, 0.0)
+	ps.sun_angle_max = 6.0
 	sky.sky_material = ps
 	_env_forest.background_mode = Environment.BG_SKY
 	_env_forest.sky = sky
 	_env_forest.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	_env_forest.ambient_light_energy = 1.1
+	_env_forest.ambient_light_energy = 2.0
 	_env_forest.tonemap_mode = Environment.TONE_MAPPER_AGX
 	_env_forest.fog_enabled = true
 	_env_forest.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	_env_forest.fog_light_color = Color(0.42, 0.37, 0.36)
-	_env_forest.fog_density = 0.03
-	_env_forest.fog_sky_affect = 0.6
+	_env_forest.fog_light_color = Color(0.17, 0.225, 0.25)
+	_env_forest.fog_density = 0.05
+	_env_forest.fog_sky_affect = 0.85
 	_env_forest.volumetric_fog_density = 0.02
-	_env_forest.volumetric_fog_albedo = Color(0.55, 0.5, 0.5)
+	_env_forest.volumetric_fog_albedo = Color(0.4, 0.48, 0.52)
 	_env_forest.volumetric_fog_length = 40.0
 	_env_forest.glow_enabled = true
 	_env_forest.glow_intensity = 0.4
 	_env_forest.adjustment_enabled = true
-	_env_forest.adjustment_saturation = 0.85
+	_env_forest.adjustment_saturation = 0.62
 	_env_forest.adjustment_contrast = 1.08
 	Settings.register_environment(_env_forest)
 	_we = WorldEnvironment.new()
@@ -154,35 +155,20 @@ func _build_world() -> void:
 	room_we.queue_free()
 
 	_sun = DirectionalLight3D.new()
-	_sun.light_color = Color(1.0, 0.72, 0.5)
-	_sun.light_energy = 1.7
-	_sun.rotation_degrees = Vector3(-14, -150, 0)
-	_sun.shadow_enabled = true
+	_sun.light_color = Color(0.6, 0.74, 0.9)
+	_sun.light_energy = 0.9
+	_sun.rotation_degrees = Vector3(-24, -158, 0)
+	_sun.shadow_enabled = Settings.shadows_enabled()
 	_sun.directional_shadow_max_distance = 40.0
 	_vp.add_child(_sun)
 
 	_forest = (load(DIR + "intro_forest.glb") as PackedScene).instantiate()
 	_vp.add_child(_forest)
-	for n in _forest.find_children("Chunk_*", "MeshInstance3D", true, false):
-		_chunks.append(n)
-	for n in _forest.find_children("Crack_*", "Node3D", true, false):
-		_cracks.append(n)
-		n.scale = Vector3(0.001, 1, 0.001)
-		n.visible = false
-	# Земля под ногами твёрдая для кусков, пока не провалились (кроме дыры).
-	_add_static_box(Vector3(0, -0.5, -10), Vector3(80, 1.0, 40))
-	_add_static_box(Vector3(0, -0.5, -40), Vector3(80, 1.0, 20.4))
-	_add_static_box(Vector3(-21.6, -0.5, -28), Vector3(40, 1.0, 3.2))
-	_add_static_box(Vector3(21.6, -0.5, -28), Vector3(40, 1.0, 3.2))
+	_watcher = _forest.find_child("Watcher", true, false)
+	if _watcher:
+		_watcher.visible = false
+	_texture_forest()
 	_build_room()
-	# Свет неба, падающий в шахту, и тусклый свет в её глубине.
-	for spec in [[Vector3(0, -1.2, -28), 2.2, 9.0, Color(0.85, 0.7, 0.6)], [Vector3(0, -13.0, -28), 0.7, 13.0, Color(0.6, 0.55, 0.5)]]:
-		var l := OmniLight3D.new()
-		l.position = spec[0]
-		l.light_energy = spec[1]
-		l.omni_range = spec[2]
-		l.light_color = spec[3]
-		_vp.add_child(l)
 
 	_rig = Node3D.new()
 	var cam_scene := (load(DIR + "intro_camera.glb") as PackedScene).instantiate()
@@ -195,14 +181,15 @@ func _build_world() -> void:
 	_cam.far = 120.0
 	_vp.add_child(_cam)
 	_cam.current = true
-	# Руки — в пространстве камеры (начало координат = объектив).
-	_arms_root = Node3D.new()
-	_cam.add_child(_arms_root)
-	var arms := (load(DIR + "intro_arms.glb") as PackedScene).instantiate()
-	_arms_root.add_child(arms)
-	_arms_anim = arms.find_children("*", "AnimationPlayer", true, false)[0]
-	for mi in arms.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lamp = SpotLight3D.new()
+	_lamp.light_color = Color(1.0, 0.93, 0.8)
+	_lamp.spot_range = 24.0
+	_lamp.spot_angle = 44.0
+	_lamp.spot_angle_attenuation = 0.8
+	_lamp.position = Vector3(0.07, 0.09, 0.0)
+	_lamp.shadow_enabled = Settings.shadows_enabled()
+	_lamp.light_energy = 0.0
+	_cam.add_child(_lamp)
 	# Свет «от фонарика камеры» для рук и пола, когда камера в руках.
 	var fill := OmniLight3D.new()
 	fill.light_energy = 0.35
@@ -212,18 +199,57 @@ func _build_world() -> void:
 	_cam.add_child(fill)
 
 
-func _add_static_box(center: Vector3, size: Vector3) -> void:
-	var sb := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = size
-	cs.shape = bs
-	sb.position = center
-	sb.add_child(cs)
-	_vp.add_child(sb)
+## Шероховатость коры и земли: бесшовный шум с рельефом, без файлов текстур.
+func _texture_forest() -> void:
+	var specs := {"ForestFloor": [0.022, 0.55, 7.0], "PineBark": [0.05, 1.6, 9.0],
+		"BirchBark": [0.03, 1.2, 4.0], "ShaftRock": [0.04, 1.0, 6.0]}
+	for mi: MeshInstance3D in _forest.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null:
+				continue
+			var id := m.resource_name
+			if id == "ForestFloor":
+				m.vertex_color_use_as_albedo = true
+				m.cull_mode = BaseMaterial3D.CULL_BACK   # снизу сквозь землю виден лес
+			if id == "VoidBlack":
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.disable_fog = true
+				m.cull_mode = BaseMaterial3D.CULL_BACK
+			if not specs.has(id) or m.albedo_texture != null:
+				continue
+			var s: Array = specs[id]
+			var noise := FastNoiseLite.new()
+			noise.frequency = s[0]
+			noise.noise_type = FastNoiseLite.TYPE_PERLIN
+			noise.fractal_octaves = 6
+			noise.fractal_gain = 0.62
+			noise.seed = hash(id)
+			var ramp := Gradient.new()
+			ramp.set_color(0, Color(0.45, 0.45, 0.45))
+			ramp.set_color(1, Color(1.35, 1.32, 1.25))
+			var tex := NoiseTexture2D.new()
+			tex.width = 256
+			tex.height = 256
+			tex.seamless = true
+			tex.noise = noise
+			tex.color_ramp = ramp
+			var bump := NoiseTexture2D.new()
+			bump.width = 256
+			bump.height = 256
+			bump.seamless = true
+			bump.noise = noise
+			bump.as_normal_map = true
+			bump.bump_strength = s[2]
+			m.albedo_texture = tex
+			m.normal_enabled = true
+			m.normal_texture = bump
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(s[1], s[1] * (0.35 if id == "PineBark" else 1.0), s[1])
 
 
-## Подвал — комната первой зоны (жёлтые офисы), с проломом в потолке.
+## Подвал — комната первой зоны (жёлтые офисы). Потолок цел: герой прошёл сквозь него.
 func _build_room() -> void:
 	var room := Node3D.new()
 	room.name = "Basement"
@@ -236,21 +262,8 @@ func _build_room() -> void:
 	var zf := -21.6
 	var zb := -34.0
 	var h := 2.9
-	var hz := -28.0
-	var hh := 1.6
 	g.flat("carpet", x0, zb, x1, zf, 0.0, true)
-	# Потолок с проломом.
-	g.flat("ceiling", x0, zb, x1, hz - hh, h, false)
-	g.flat("ceiling", x0, hz + hh, x1, zf, h, false)
-	g.flat("ceiling", x0, hz - hh, -hh, hz + hh, h, false)
-	g.flat("ceiling", hh, hz - hh, x1, hz + hh, h, false)
-	# Края пролома: рваные плиты и балки.
-	g.box("dark", Vector3(0, h + 0.1, hz - hh), Vector3(hh * 2, 0.2, 0.06), false)
-	g.box("dark", Vector3(0, h + 0.1, hz + hh), Vector3(hh * 2, 0.2, 0.06), false)
-	g.box("dark", Vector3(-hh, h + 0.1, hz), Vector3(0.06, 0.2, hh * 2), false)
-	g.box("dark", Vector3(hh, h + 0.1, hz), Vector3(0.06, 0.2, hh * 2), false)
-	g.box("ceiling", Vector3(-0.9, h - 0.25, hz - hh + 0.1), Vector3(0.7, 0.03, 0.55), true)
-	g.box("ceiling", Vector3(1.1, h - 0.4, hz + hh - 0.15), Vector3(0.6, 0.03, 0.5), true)
+	g.flat("ceiling", x0, zb, x1, zf, h, false)
 	# Стены (дверь — в стене впереди, со стороны +Z).
 	var dw := 1.06
 	g.wall_x_with_holes("wall", x0, x1, zf, h, -1.0, [[0.0, dw, 2.15]])
@@ -258,43 +271,42 @@ func _build_room() -> void:
 	g.wall_x_with_holes("wall", x0, x1, zb, h, 1.0, [])
 	g.wall("wall", Vector2(x0, zf), Vector2(x0, zb), 0.0, h, Vector3.RIGHT)
 	g.wall("wall", Vector2(x1, zb), Vector2(x1, zf), 0.0, h, Vector3.LEFT)
-	# Мусор с потолка и куски земли под проломом.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 499
-	for i in 14:
-		var p := Vector3(rng.randf_range(-1.3, 1.5), 0, hz + rng.randf_range(-1.3, 1.3))
-		var s := Vector3(rng.randf_range(0.15, 0.5), rng.randf_range(0.04, 0.12), rng.randf_range(0.15, 0.5))
-		g.box("ceiling" if i % 3 == 0 else "dark", Vector3(p.x, s.y * 0.5, p.z), s, true)
 	g.commit(room, mats, true)
-	_add_static_box(Vector3(0, -30.25, -28), Vector3(10, 0.5, 14))
 	# Дверь с номером 000 впереди — та, с которой начинается игра.
-	var door := MeshInstance3D.new()
-	var dm := BoxMesh.new()
-	dm.size = Vector3(dw - 0.06, 2.1, 0.05)
-	door.mesh = dm
-	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color(0.36, 0.26, 0.17)
-	dmat.roughness = 0.6
-	door.material_override = dmat
-	door.position = Vector3(0, 1.05, zf - 0.02)
+	var casing := Models.make("door_casing")
+	casing.position = Vector3(0, 0, zf - 0.113)
+	casing.rotation.y = PI
+	room.add_child(casing)
+	var door := Models.make("door")
+	door.position = Vector3(0.47,0,zf - 0.061)
+	door.rotation.y = PI
 	room.add_child(door)
+	var plaque := MeshInstance3D.new()
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.59,0.42,0.19)
+	brass.metallic = 0.62
+	brass.roughness = 0.4
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.31,0.13,0.012)
+	plaque.mesh = panel
+	plaque.material_override = brass
+	plaque.position = Vector3(0,1.68,zf-0.102)
+	room.add_child(plaque)
 	var plate := Label3D.new()
 	plate.text = "000"
 	plate.font = preload("res://assets/fonts/Oswald-Variable.ttf")
 	plate.font_size = 64
 	plate.pixel_size = 0.0018
-	plate.modulate = Color(0.85, 0.75, 0.45)
+	plate.modulate = Color(0.08, 0.05, 0.025)
 	plate.outline_size = 0
-	plate.position = Vector3(0, 1.72, zf - 0.05)
+	plate.position = Vector3(0, 1.68, zf - 0.112)
 	plate.rotation.y = PI
 	room.add_child(plate)
 	# Лампы, как в игре.
 	var col: Color = mats["light_color"]
 	var k := 0
-	for z in [-23.4, -26.4, -31.2, -33.0]:
+	for z in [-23.4, -26.4, -29.6, -32.6]:
 		for x in [-2.2, 2.2]:
-			if absf(z - hz) < 2.4 and absf(x) < 2.6:
-				continue
 			var lamp := Lamp.new()
 			lamp.position = Vector3(x, h - 0.005, z)
 			room.add_child(lamp)
@@ -355,6 +367,7 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	time += delta
+	_cam_anim.advance(delta)
 	while _next_event < _events.size() and float(_events[_next_event]["t"]) <= time:
 		_run(_events[_next_event])
 		_next_event += 1
@@ -384,22 +397,22 @@ func _update_camera(delta: float) -> void:
 				_play(STEP_FILES[_step_i % STEP_FILES.size()], float(walk.get("step_db", -6.0)) + randf_range(-1.5, 1.0), randf_range(0.93, 1.06))
 			var ph := _walk_dist / stride * PI
 			var amp := float(walk.get("bob", 0.035))
-			bob = Vector3(cos(ph) * amp * 0.6, -absf(sin(ph)) * amp, 0)
+			bob = Vector3(cos(ph) * amp * 0.6, -(0.5 - 0.5*cos(ph*2.0)) * amp, 0)
 	_prev_pos = pos
 	var basis := xf.basis
 	# Рука оператора: мелкое дрожание и тряска от событий.
 	var t := time
 	var hand := deg_to_rad(_handheld)
 	var shake := _shake * (_shake_time / maxf(_shake_total, 0.001)) if _shake_time > 0.0 else 0.0
+	if Settings.calm():
+		shake *= 0.1
+		hand *= 0.25
+		bob *= 0.2
 	var rx := _noise.get_noise_2d(t * 1.3, 10.0) * hand + randf_range(-1, 1) * shake * 0.03
 	var ry := _noise.get_noise_2d(t * 1.1, 40.0) * hand + randf_range(-1, 1) * shake * 0.03
 	var rz := _noise.get_noise_2d(t * 0.7, 80.0) * hand * 0.6 + randf_range(-1, 1) * shake * 0.02
 	basis = basis * Basis.from_euler(Vector3(rx, ry, rz))
 	_cam.global_transform = Transform3D(basis.orthonormalized(), pos + basis * bob + Vector3(0, randf_range(-1, 1) * shake * 0.02, 0))
-	# Руки: «верх» рук — к небу, даже если камера лежит на боку.
-	var up_local := _cam.global_transform.basis.inverse() * Vector3.UP
-	var roll := atan2(-up_local.x, up_local.y)
-	_arms_root.rotation = Vector3(0, 0, roll * float(tl["arms"].get("follow_world_up", 1.0)))
 
 
 func _update_effects(delta: float) -> void:
@@ -409,16 +422,17 @@ func _update_effects(delta: float) -> void:
 	_lens_mat.set_shader_parameter("noise_amount", _static)
 	if _flash.color.a > 0.0:
 		_flash.color.a = maxf(0.0, _flash.color.a - delta * 2.5)
-	if _cracks_from >= 0.0:
-		var k := clampf((time - _cracks_from) / _cracks_time, 0.0, 1.0)
-		for i in _cracks.size():
-			var ci := clampf(k * 1.6 - float(i) / _cracks.size() * 0.6, 0.0, 1.0)
-			var c := _cracks[i]
-			c.visible = ci > 0.0
-			c.scale = Vector3(maxf(ci, 0.001), 1, maxf(ci, 0.001))
-	if _wipe_from >= 0.0:
-		var w := clampf((time - _wipe_from) / maxf(_wipe_to - _wipe_from, 0.01), 0.0, 1.0)
-		_lens_mat.set_shader_parameter("clean", w)
+	# Накамерный свет: мигание, а в щадящем режиме — плавное затухание.
+	var k := 1.0
+	if _flicker_from >= 0.0:
+		var f := (time - _flicker_from) / _flicker_time
+		if f >= 1.0:
+			_flicker_from = -1.0
+		elif Settings.calm():
+			k = absf(2.0 * f - 1.0)
+		else:
+			k = 0.0 if absf(f - 0.5) < 0.2 else (1.0 if _noise.get_noise_1d(time * 60.0) > -0.05 else 0.12)
+	_lamp.light_energy = _lamp_energy * k
 	if _rec_on:
 		_rec_blink += delta
 		_rec.modulate.a = 1.0 if fmod(_rec_blink, 1.0) < 0.6 else 0.15
@@ -446,23 +460,32 @@ func _run(e: Dictionary) -> void:
 			_shake_time = _shake_total
 		"handheld":
 			_handheld = float(e.get("deg", 0.4))
-		"cracks":
-			_cracks_from = time
-			_cracks_time = float(e.get("time", 1.5))
-		"collapse":
-			_collapse()
+		"lamp":
+			_lamp_energy = float(e.get("energy", 0.0))
+		"flicker":
+			_flicker_from = time
+			_flicker_time = float(e.get("time", 0.8))
+		"watcher":
+			if _watcher:
+				_watcher.visible = e.has("at")
+				if e.has("at"):
+					_watcher.global_position = Vector3(float(e["at"][0]), 0.0, float(e["at"][1]))
+					var c := _cam.global_position
+					_watcher.look_at(Vector3(c.x, 0.0, c.z), Vector3.UP)
+		"dread":
+			var tw := create_tween().set_parallel()
+			tw.tween_property(_env_forest, "fog_density", float(e.get("fog", 0.08)), float(e.get("time", 8.0)))
+			tw.tween_property(_env_forest, "ambient_light_energy", float(e.get("ambient", 0.7)), float(e.get("time", 8.0)))
+			tw.tween_property(_sun, "light_energy", float(e.get("moon", 0.2)), float(e.get("time", 8.0)))
 		"static":
-			_static = float(e.get("amount", 1.0))
+			_static = float(e.get("amount", 1.0)) * (0.15 if Settings.calm() else 1.0)
 			_static_decay = float(e.get("decay", 1.0))
 		"flash":
-			_flash.color = Color(1, 1, 1, float(e.get("amount", 0.8)))
+			_flash.color = Color(1, 1, 1, 0.08 if Settings.calm() else float(e.get("amount", 0.8)))
 		"lens":
 			_set_lens(float(e.get("dirt", 0.0)), float(e.get("crack", 0.0)), float(e.get("clean", 0.0)))
-		"wipe":
-			_wipe_from = time
-			_wipe_to = time + float(e.get("time", 3.0))
-		"arms":
-			_arms_play(str(tl["arms"]["clips"].get(str(e.get("clip", "idle")), e.get("clip", "Idle"))))
+		"lens_clear":   # грязь осыпается, пока камеру поднимают
+			create_tween().tween_method(func(v: float): _lens_mat.set_shader_parameter("dirt", v), 1.0, 0.0, float(e.get("time", 2.5)))
 		"rec":
 			_rec_on = bool(e.get("on", true))
 			_rec.visible = _rec_on
@@ -478,39 +501,14 @@ func _run(e: Dictionary) -> void:
 			_end()
 
 
-func _arms_play(clip: String) -> void:
-	if _arms_anim and _arms_anim.has_animation(clip):
-		_arms_anim.play(clip)
-
-
-## Куски земли становятся телами с физикой и падают в шахту вместе с камерой.
-func _collapse() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for c in _chunks:
-		var xf := c.global_transform
-		var rb := RigidBody3D.new()
-		rb.mass = 40.0
-		_vp.add_child(rb)
-		rb.global_transform = xf
-		c.get_parent().remove_child(c)
-		rb.add_child(c)
-		c.transform = Transform3D.IDENTITY
-		var cs := CollisionShape3D.new()
-		cs.shape = c.mesh.create_convex_shape(true, true)
-		rb.add_child(cs)
-		rb.linear_velocity = Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-1.5, 0.0), rng.randf_range(-0.4, 0.4))
-		rb.angular_velocity = Vector3(rng.randf_range(-2, 2), rng.randf_range(-1, 1), rng.randf_range(-2, 2))
-	for c in _cracks:
-		c.visible = false
-
-
 func _stream(file: String) -> AudioStream:
 	var path := file if file.begins_with("res://") else DIR + "audio/" + file + ".ogg"
 	if not ResourceLoader.exists(path):
 		push_warning("Нет звука катсцены: " + path)
 		return null
-	return load(path)
+	if not _streams.has(path):
+		_streams[path] = load(path)
+	return _streams[path]
 
 
 func _play(file: String, db := 0.0, pitch := 1.0) -> void:
@@ -532,6 +530,7 @@ func _ambient(file: String, db: float, fade: float) -> void:
 	if s == null:
 		return
 	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
 		(s as AudioStreamOggVorbis).loop = true
 	var p := AudioStreamPlayer.new()
 	p.stream = s

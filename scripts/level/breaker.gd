@@ -136,14 +136,15 @@ func _ready() -> void:
 	add_child(body)
 
 	_hum = AudioStreamPlayer3D.new()
-	_hum.stream = load("res://assets/audio/ambience/electric_buzz.ogg")
+	_hum.stream = preload("res://assets/audio/ambience/electric_buzz.ogg")
 	_hum.bus = &"SFX"
 	_hum.volume_db = -14.0
 	_hum.max_distance = 9.0
 	_hum.unit_size = 1.5
 	_hum.position = Vector3(0, 1.4, 0.2)
 	add_child(_hum)
-	_hum.play()
+	visibility_changed.connect(_sync_hum)
+	_sync_hum()
 
 
 func set_needs_fuse(v: bool) -> void:
@@ -193,3 +194,16 @@ func interact(player: Node) -> void:
 		_hum.volume_db = -20.0
 		powered.emit()
 	)
+
+
+func _sync_hum() -> void:
+	if is_visible_in_tree():
+		if not _hum.playing:
+			_hum.play()
+	else:
+		_hum.stop()
+
+
+func _exit_tree() -> void:
+	if _hum:
+		_hum.stop()

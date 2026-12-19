@@ -30,7 +30,7 @@ void fragment() {
 	vec2 p = uv * vec2(4.0 / 3.0, 1.0);
 	// Где рукав уже прошёл: фронт идёт слева направо с рваным краем.
 	float front = clean * 1.35 - 0.15 + (fbm(vec2(uv.y * 6.0, 3.0)) - 0.5) * 0.25;
-	float wiped = smoothstep(front + 0.05, front - 0.05, uv.x);
+	float wiped = 1.0 - smoothstep(front - 0.05, front + 0.05, uv.x);
 	// Грязь: пятна земли и пыль, сильнее к краям.
 	float blot = smoothstep(0.45, 0.8, fbm(p * 3.2 + 11.0));
 	float dust = step(0.985, hash(floor(uv * vec2(320.0, 240.0)))) * 0.8;

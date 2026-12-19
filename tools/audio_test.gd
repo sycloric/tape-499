@@ -52,6 +52,7 @@ func _initialize() -> void:
 	# --- запускаем игру
 	var g = root.get_node("Game")
 	g._reset_run()
+	g.cutscenes_seen = ["intro"]
 	g.room = int(OS.get_environment("START_ROOM")) if OS.get_environment("START_ROOM") != "" else 0
 	g.checkpoint = g._snapshot()
 	change_scene_to_file(g.GAME)
@@ -119,25 +120,21 @@ func _initialize() -> void:
 
 	# --- приглушение музыки при пугалке
 	sfx.duck(-18.0, 0.5, 0.02, 0.3)
-	for i in 10:
-		await process_frame
+	await create_timer(0.3).timeout
 	var duck: AudioEffectAmplify = sfx._effects_named("Duck")[0]
 	check(duck.volume_db < -12.0, "duck приглушает музыку (%.1f дБ)" % duck.volume_db)
-	for i in 80:
-		await process_frame
+	await create_timer(0.94).timeout
 	check(duck.volume_db > -1.0, "после пугалки громкость вернулась (%.1f дБ)" % duck.volume_db)
 
 	# --- шкаф
 	if not game.current.wardrobes.is_empty():
 		var w = game.current.wardrobes[0]
 		game.hide_in(w)
-		for i in 40:
-			await process_frame
+		await create_timer(0.9).timeout
 		check(sfx.muffled, "в шкафу всё глухо")
 		check(sfx._loops.has("amb_hide"), "в шкафу свой фон")
 		game._leave_wardrobe()
-		for i in 40:
-			await process_frame
+		await create_timer(0.9).timeout
 		check(not sfx.muffled, "вышел из шкафа — звук снова чистый")
 	else:
 		print("  (в этой комнате нет шкафа — проверка пропущена)")

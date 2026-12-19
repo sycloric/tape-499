@@ -504,6 +504,8 @@ func _apply_wipe() -> void:
 
 
 func on_peer_left(id: int, who: String) -> void:
+	if world:
+		world.release_cover(id)
 	if puppets.has(id):
 		if is_instance_valid(puppets[id]):
 			puppets[id].queue_free()
@@ -563,7 +565,7 @@ func host_monster_spawned(kind: String) -> void:
 		"puppeteer":
 			if game._puppeteer == null:
 				return
-			d["p"] = game._puppeteer.position
+			d["p"] = Vector3(game._puppeteer.position.x,game._puppeteer._hang_y,game._puppeteer.position.z)
 			d["c"] = game._puppeteer.cycles
 			_pp_sent = "descend"
 			var pp = game._puppeteer
@@ -736,7 +738,7 @@ func _mq_hop(m: MannequinMonster, target: Vector3) -> void:
 		var gp := m.chamber.global_position
 		next.x = clampf(next.x, m.chamber.x0 + gp.x + 0.5, m.chamber.x1 + gp.x - 0.5)
 		next.z = clampf(next.z, m.chamber.z_back + gp.z + 0.5, m.chamber.z_front + gp.z - 0.5)
-	m.global_position = next
+	m.global_position = m.walking_target(next)
 	_mq_pose(m)
 
 
@@ -788,7 +790,10 @@ func on_msg(from: int, t: String, d: Variant) -> void:
 		"loaded":
 			pass
 		"obj":
-			world.apply(str(dd.get("n", "")), dd.get("s", {}))
+			var snapshot: Dictionary = dd.get("s", {})
+			if snapshot.has("me"):
+				snapshot["peer"] = from
+			world.apply(str(dd.get("n", "")),snapshot)
 		"take":
 			world.on_remote_take(str(dd.get("n", "")))
 		"sum":

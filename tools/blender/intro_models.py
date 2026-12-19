@@ -1,23 +1,11 @@
-"""Модели и анимации вступительной катсцены LIMINAL (лес → провал → подвал).
+"""Лес и путь камеры вступительной катсцены LIMINAL.
 
-Запуск (из папки проекта):
     blender -b -P tools/blender/intro_models.py -- assets/intro
-    (или python с модулем bpy: python tools/blender/intro_models.py assets/intro)
 
-Делает четыре файла в assets/intro/:
-  intro_forest.glb  — лес, тропа, земля с дырой, куски земли Chunk_01..16,
-                      трещины Crack_1..8, шахта провала с корнями.
-  intro_arms.glb    — две руки (кожа + рукава куртки) на скелете "Arms",
-                      клипы: Idle, Reach (правая рука тянется и хватает камеру),
-                      Wipe (левая рука рукавом протирает объектив).
-  intro_camera.glb  — пустышка CamRig с клипом Intro: весь путь камеры
-                      (прогулка, провал, падение, камера лежит на полу, её
-                      поднимают). 30 кадров/с, 1140 кадров = 38 с.
-  intro_source.blend — всё то же в одном .blend, чтобы править руками.
-
-Система координат: Godot (x, y, z) = Blender (x, z, -y). Камера в Blender
-«смотрит» вдоль +Y своей пустышки (в Godot это -Z, как у Camera3D).
-Руки — в пространстве камеры: начало координат = объектив, камера смотрит вдоль +Y.
+  intro_forest.glb — лес, тропа, ленты плёнки, Watcher (силуэт), Void (пустота под землёй);
+  intro_camera.glb — пустышка CamRig с клипом Intro, 30 кадров/с, 31,4 с.
+Исходники .blend — tools/blender/intro_source.
+Координаты: Godot (x, y, z) = Blender (x, z, -y).
 """
 import math
 import os
@@ -63,6 +51,10 @@ def mat(name, color, metal=0.0, rough=0.7, emit=None, emit_strength=0.0):
 
 
 def new_obj(name, bm, materials):
+    bm.normal_update()
+    for e in bm.edges:
+        if e.is_manifold and e.calc_face_angle() > 0.92:
+            e.smooth = False
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -148,11 +140,22 @@ def path_x(z):
     return 0.55 * math.sin(z * 0.17) * k
 
 
+def in_sight(x, z):
+    """Линия взгляда от поворота тропы к первому силуэту."""
+    a, b = Vector((0.0, -16.6)), Vector(WATCHER_A)
+    d = b - a
+    k = min(1.1, max(0.12, (Vector((x, z)) - a).dot(d) / d.length_squared))
+    return (Vector((x, z)) - a - d * k).length < 1.5
+
+
+WATCHER_A = (-5.9, -21.9)
+
+
 def forest():
     reset()
     rng = random.Random(499)
-    moss = mat("ForestFloor", (0.2, 0.2, 0.1), 0.0, 0.95)
-    dirt = mat("PathDirt", (0.32, 0.23, 0.15), 0.0, 0.95)
+    moss = mat("ForestFloor", (0.155, 0.15, 0.09), 0.0, 0.95)
+    dirt = mat("PathDirt", (0.205, 0.165, 0.115), 0.0, 0.95)
     soil = mat("Soil", (0.13, 0.09, 0.06), 0.0, 1.0)
     rock = mat("ShaftRock", (0.16, 0.14, 0.13), 0.0, 0.95)
     bark = mat("PineBark", (0.24, 0.17, 0.12), 0.0, 0.9)
@@ -178,129 +181,40 @@ def forest():
         for ix in range(nx):
             cx = x0 + (ix + 0.5) * STEP
             cz = z0 - (iz + 0.5) * STEP
-            if abs(cx) < HOLE_HALF and abs(cz - HOLE_Z) < HOLE_HALF:
-                continue  # дыра
             f = bm.faces.new((verts[(ix, iz)], verts[(ix + 1, iz)], verts[(ix + 1, iz + 1)], verts[(ix, iz + 1)]))
             f.material_index = 1 if abs(cx - path_x(cz)) < 1.0 + 0.25 * math.sin(cz * 1.3) else 0
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         if f.normal.z < 0:
             f.normal_flip()
-    ground = new_obj("Ground", bm, [moss, dirt])
-
-    # --- Куски земли над дырой: 4 × 4 с неровными внутренними вершинами.
-    jit = {}
-    for j in range(5):
-        for i in range(5):
-            x = -HOLE_HALF + i * STEP
-            z = HOLE_Z - HOLE_HALF + j * STEP
-            if 0 < i < 4 and 0 < j < 4:
-                x += rng.uniform(-0.22, 0.22)
-                z += rng.uniform(-0.22, 0.22)
-            jit[(i, j)] = (x, z)
-    n = 0
-    for j in range(4):
-        for i in range(4):
-            n += 1
-            corners = [jit[(i, j)], jit[(i + 1, j)], jit[(i + 1, j + 1)], jit[(i, j + 1)]]
-            cx = sum(c[0] for c in corners) / 4
-            cz = sum(c[1] for c in corners) / 4
-            th = rng.uniform(0.28, 0.4)
-            bm = bmesh.new()
-            top = [bm.verts.new(G(x - cx, 0.0, z - cz)) for x, z in corners]
-            bot = [bm.verts.new(G((x - cx) * 0.85, -th, (z - cz) * 0.85)) for x, z in corners]
-            ft = bm.faces.new(top)
-            ft.material_index = 0
-            fb = bm.faces.new(list(reversed(bot)))
-            fb.material_index = 1
-            for k in range(4):
-                fs = bm.faces.new((top[k], bot[k], bot[(k + 1) % 4], top[(k + 1) % 4]))
-                fs.material_index = 1
-            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-            o = new_obj("Chunk_%02d" % n, bm, [dirt, soil])
-            for p in o.data.polygons:
-                p.use_smooth = False
-            o.location = G(cx, 0.0, cz)
-
-    # --- Трещины: ломаные полосы от центра дыры по кускам и за край.
-    for k in range(8):
-        a = k * TAU8 + rng.uniform(-0.3, 0.3)
-        length = rng.uniform(1.6, 3.2)
-        pts = []
-        r = 0.05
-        ang = a
-        while r < length:
-            pts.append((math.cos(ang) * r, math.sin(ang) * r))
-            r += rng.uniform(0.18, 0.35)
-            ang += rng.uniform(-0.35, 0.35)
-        bm = bmesh.new()
-        prev = None
-        for idx, (px, pz) in enumerate(pts):
-            w = 0.018 * (1.0 - idx / len(pts)) + 0.005
-            if idx + 1 < len(pts):
-                dx, dz = pts[idx + 1][0] - px, pts[idx + 1][1] - pz
-            else:
-                dx, dz = px - pts[idx - 1][0], pz - pts[idx - 1][1]
-            ln = math.hypot(dx, dz) or 1.0
-            nxv, nzv = -dz / ln * w, dx / ln * w
-            gx, gz = px, HOLE_Z + pz
-            y = (ground_height(gx, gz) if (abs(gx) >= HOLE_HALF or abs(gz - HOLE_Z) >= HOLE_HALF) else 0.0) + 0.012
-            a1 = bm.verts.new(G(gx + nxv, y, gz + nzv))
-            a2 = bm.verts.new(G(gx - nxv, y, gz - nzv))
-            if prev:
-                bm.faces.new((prev[0], prev[1], a2, a1))
-            prev = (a1, a2)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        for f in bm.faces:
-            if f.normal.z < 0:
-                f.normal_flip()
-        new_obj("Crack_%d" % (k + 1), bm, [crack])
-
-    # --- Шахта провала: неровная труба, нормали внутрь, корни сверху.
-    bm = bmesh.new()
-    segs = 18
-    rings = []
-    y = -0.05
-    ring_i = 0
-    while y > SHAFT_BOTTOM - 0.01:
-        ring = []
-        for s in range(segs):
-            ang = s / segs * 2 * PI
-            r = SHAFT_R + 0.35 * math.sin(ang * 3 + y * 0.7) + rng.uniform(-0.2, 0.2) + (0.4 if ring_i == 0 else 0.0)
-            ring.append(bm.verts.new(G(math.cos(ang) * r, y, HOLE_Z + math.sin(ang) * r)))
-        rings.append(ring)
-        y -= 1.5
-        ring_i += 1
-        if y < SHAFT_BOTTOM:
-            y = SHAFT_BOTTOM
-            ring = []
-            for s in range(segs):
-                ang = s / segs * 2 * PI
-                ring.append(bm.verts.new(G(math.cos(ang) * SHAFT_R, y, HOLE_Z + math.sin(ang) * SHAFT_R)))
-            rings.append(ring)
-            break
-    for i in range(len(rings) - 1):
-        for s in range(segs):
-            f = bm.faces.new((rings[i][s], rings[i][(s + 1) % segs], rings[i + 1][(s + 1) % segs], rings[i + 1][s]))
-            f.material_index = 0 if i < 3 else 1
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    # Нормали — внутрь шахты.
     for f in bm.faces:
-        c = f.calc_center_median()
-        out = Vector((c.x, c.y - (-HOLE_Z), 0))
-        if f.normal.dot(out) > 0:
-            f.normal_flip()
-    # Кольцо земли между краем дыры и шахтой (сверху вниз «срез» почвы).
-    new_obj("Shaft", bm, [soil, rock])
+        f.material_index = 0
+    ground = new_obj("Ground", bm, [moss])
+    # Тропа плавно переходит в мох: цвет лежит в вершинах.
+    col = ground.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for v in ground.data.vertices:
+        x, z = v.co.x, -v.co.y
+        d = abs(x - path_x(z)) + 0.35 * math.sin(z * 1.3) * math.sin(x * 2.1 + z * 0.7)
+        k = min(1.0, max(0.0, (d - 0.35) / 1.5))
+        col.data[v.index].color = (*[a + (b - a) * k for a, b in zip((0.205, 0.165, 0.115), (0.145, 0.142, 0.088))], 1)
+    nt = moss.node_tree
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "Col"
+    nt.links.new(vc.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
+
+    # --- Пустота под лесом: чёрная труба, сверху виден удаляющийся лес.
     bm = bmesh.new()
-    for k in range(26):
-        ang = rng.uniform(0, 2 * PI)
-        r = SHAFT_R - 0.1
-        top = G(math.cos(ang) * r, rng.uniform(-0.3, -1.5), HOLE_Z + math.sin(ang) * r)
-        ln = rng.uniform(0.6, 2.2)
-        tilt = Euler((rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), 0))
-        bm_cone(bm, 0.012, rng.uniform(0.03, 0.06), ln, top - Vector((0, 0, ln)), segs=5, rot=tilt)
-    new_obj("Roots", bm, [root_m])
+    rings = [[bm.verts.new(G(math.cos(k / 24 * 2 * PI) * r, y, HOLE_Z + math.sin(k / 24 * 2 * PI) * r)) for k in range(24)]
+             for y, r in ((-0.6, 9.0), (-4.0, 7.0), (SHAFT_BOTTOM + 0.05, 6.5))]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(24):
+            bm.faces.new((a[k], b[k], b[(k + 1) % 24], a[(k + 1) % 24]))
+    bm.normal_update()
+    f = next(iter(bm.faces))
+    c = f.calc_center_median()
+    if f.normal.dot(Vector((c.x, c.y + HOLE_Z, 0))) > 0:
+        bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    new_obj("Void", bm, [mat("VoidBlack", (0.0, 0.0, 0.0), 0.0, 1.0)])
 
     # --- Деревья: сосны, берёзы, сухие стволы. Склеены по материалу.
     trees_bm = bmesh.new()
@@ -314,9 +228,9 @@ def forest():
             continue
         if math.hypot(x, z - HOLE_Z) < 4.5:
             continue
-        if any((x - sx) ** 2 + (z - sz) ** 2 < 2.4 ** 2 for sx, sz, _ in spots):
+        if in_sight(x, z) or any((x - sx) ** 2 + (z - sz) ** 2 < 2.4 ** 2 for sx, sz, _ in spots):
             continue
-        kind = "pine" if rng.random() < 0.62 else ("birch" if rng.random() < 0.7 else "dead")
+        kind = "pine" if rng.random() < 0.52 else ("birch" if rng.random() < 0.3 else "dead")
         spots.append((x, z, kind))
     for x, z, kind in spots:
         base = G(x, ground_height(x, z) - 0.1, z)
@@ -325,13 +239,40 @@ def forest():
             h = rng.uniform(9, 15)
             r = rng.uniform(0.16, 0.3)
             bm_cone(trees_bm, r, r * 0.25, h, base, segs=7, mat_index=0, rot=lean)
-            layers = rng.randint(5, 8)
+            axis = lean.to_matrix() @ Vector((0, 0, 1))
+            layers = rng.randint(9, 13)
             for li in range(layers):
                 t = li / layers
-                zz = h * (0.3 + 0.68 * t)
-                rad = (1.0 - t) * rng.uniform(1.5, 2.3) + 0.3
-                bm_cone(trees_bm, rad, 0.05, rad * 1.25, base + Vector((0, 0, zz - rad * 0.3)), segs=8, mat_index=1,
-                        rot=Euler((lean.x, lean.y, rng.uniform(0, 3.14))), jitter=0.12, rng=rng)
+                c = base + axis * h * (0.24 + 0.74 * t)
+                rad = (1.0 - t) ** 0.8 * rng.uniform(1.5, 2.5) + 0.22
+                n = rng.randint(6, 9)
+                for bi in range(n):
+                    if rng.random() < 0.16:
+                        continue                      # обломанные ветки
+                    a = bi / n * 2 * PI + li * 1.9 + rng.uniform(-0.25, 0.25)
+                    d = Vector((math.cos(a), math.sin(a), 0))
+                    side = Vector((-d.y, d.x, 0))
+                    ln = rad * rng.uniform(0.7, 1.12)
+                    w = 0.20 + ln * 0.15
+                    if abs(x - path_x(z)) < 10 and c.z < 8:
+                        # Вблизи лапа из отдельных веточек с хвоей.
+                        for q in range(1, 15):
+                            g = q / 15
+                            m = c + d * ln * g - Vector((0, 0, 0.46 * ln * g ** 1.6))
+                            l2 = w * 1.25 * (1 - g) ** 0.7 * rng.uniform(0.7, 1.15) + 0.05
+                            for s in (-1, 1):
+                                tip = m + side * s * l2 + d * l2 * 0.7 - Vector((0, 0, l2 * rng.uniform(0.25, 0.6)))
+                                trees_bm.faces.new([trees_bm.verts.new(v) for v in (m - d * 0.035, m + d * 0.035, tip)]).material_index = 1
+                        continue
+                    pts = []
+                    for q, ww, drop in ((0.0, 0.25, 0.0), (0.4, 1.0, 0.10), (0.75, 0.75, 0.30), (1.0, 0.04, 0.46)):
+                        m = c + d * ln * q - Vector((0, 0, drop * ln))
+                        jj = rng.uniform(-0.05, 0.05)
+                        pts.append([trees_bm.verts.new(m + side * w * ww - Vector((0, 0, 0.16 * w * ww + abs(jj)))), trees_bm.verts.new(m + Vector((0, 0, 0.03))),
+                                    trees_bm.verts.new(m - side * w * ww - Vector((0, 0, 0.16 * w * ww - jj)))])
+                    for e, g2 in zip(pts, pts[1:]):
+                        for k in (0, 1):
+                            trees_bm.faces.new((e[k], e[k + 1], g2[k + 1], g2[k])).material_index = 1
         elif kind == "birch":
             h = rng.uniform(8, 12)
             r = rng.uniform(0.1, 0.17)
@@ -340,8 +281,7 @@ def forest():
                 zz = rng.uniform(h * 0.4, h * 0.9)
                 tilt = Euler((rng.uniform(0.7, 1.2), 0, rng.uniform(0, 2 * PI)))
                 bm_cone(trees_bm, 0.04, 0.01, rng.uniform(1.2, 2.6), base + Vector((0, 0, zz)), segs=5, mat_index=2, rot=tilt)
-            # Редкая крона — пара «облаков» листвы.
-            for ci in range(rng.randint(2, 4)):
+            for ci in range(0):
                 c = base + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(h * 0.65, h)))
                 res = bmesh.ops.create_icosphere(trees_bm, subdivisions=1, radius=rng.uniform(1.0, 1.7),
                                                  matrix=Matrix.Translation(c) @ Matrix.Diagonal((1, 1, 0.7, 1)))
@@ -355,22 +295,77 @@ def forest():
                 zz = rng.uniform(h * 0.3, h * 0.95)
                 tilt = Euler((rng.uniform(0.5, 1.3), 0, rng.uniform(0, 2 * PI)))
                 bm_cone(trees_bm, 0.05, 0.01, rng.uniform(0.8, 2.0), base + Vector((0, 0, zz)), segs=5, mat_index=0, rot=tilt)
+    # Дальний план закрывает край поля. Тонкие стволы отдельными группами.
+    detail = random.Random(4199)
+    for k in range(115):
+        x = detail.uniform(-22,22)
+        z = detail.uniform(-49,-35)
+        if abs(x) < 1.7: continue
+        bm_cone(trees_bm,detail.uniform(.075,.26),.04,detail.uniform(9,18),
+                G(x,ground_height(x,z)-.24,z),segs=6,rot=Euler((.03,detail.uniform(-.13,.13),0)))
+    # Ветви, расходящиеся от стволов к земле
+    for x,z,kind in spots:
+        if abs(x)>13 or z < -42: continue
+        for k in range(8):
+            a = k*2.4 + x
+            start = G(x,ground_height(x,z)+detail.uniform(1.25,4.8),z)
+            d = Vector((math.cos(a),math.sin(a),detail.uniform(-.42,.35))) * detail.uniform(.55,1.45)
+            bm_cone(trees_bm,.047,.008,d.length,start,segs=5,rot=d.to_track_quat('Z','Y'))
+            for sign in [-1,1]:
+                v = d*.47 + Vector((-d.y*sign*.26,d.x*sign*.26,.17))
+                bm_cone(trees_bm,.017,.002,v.length,start+d*.55,segs=4,rot=v.to_track_quat('Z','Y'))
+    meadow = bmesh.new()
+    for k in range(2600):
+        z = detail.uniform(-35,3)
+        x = path_x(z) + detail.choice((-1,1))*detail.uniform(.76,7.6)
+        foot = G(x, ground_height(x,z)-.036, z)
+        for j in range(5):
+            a = detail.random()*PI*2
+            d = Vector((math.cos(a),math.sin(a),0))
+            p = foot + d*detail.random()*.135
+            side = Vector((-d.y,d.x,0))*.023
+            tip = p+d*detail.uniform(.04,.22)+Vector((0,0,detail.uniform(.1,.39)))
+            pts=[meadow.verts.new(co) for co in [p-side,p+side,tip]]
+            meadow.faces.new(pts).material_index=k%3
+    new_obj("Understory",meadow,[mat("Fern",(.105,.146,.052)),mat("Straw",(.34,.25,.113)),mat("Reed",(.15,.185,.075))])
+    # Камни, хвоя и опавшие листья разбивают прямую границу тропы.
+    floor = bmesh.new()
+    for k in range(1250):
+        z = detail.uniform(-36,2)
+        x = path_x(z)+detail.uniform(-2.35,2.35)
+        a = detail.uniform(0,PI)
+        co = G(x,ground_height(x,z)+.005,z)
+        v = Matrix.Translation(co) @ Matrix.Rotation(a,4,'Z') @ Matrix.Diagonal((1,.47,.13,1))
+        res=bmesh.ops.create_icosphere(floor,subdivisions=1,radius=detail.uniform(.018,.108),matrix=v)
+        for p in res["verts"]:
+            for f in p.link_faces: f.material_index=k%3
+    new_obj("LeafLitter",floor,[soil,bark,mat("Ochre",(.23,.12,.05))])
     new_obj("Trees", trees_bm, [bark, needles, birch, leaves])
 
     # --- Кусты и папоротник по краям тропы, камни, упавшее бревно.
+    # Папоротник: дугой расходящиеся перистые листья.
     bm = bmesh.new()
-    for k in range(170):
-        z = rng.uniform(-48, 10)
-        side = rng.choice((-1, 1))
-        x = path_x(z) + side * rng.uniform(1.4, 9.0)
-        if math.hypot(x, z - HOLE_Z) < 3.4:
+    for k in range(330):
+        z = rng.uniform(-46, 4)
+        x = path_x(z) + rng.choice((-1, 1)) * rng.uniform(1.7, 9.0)
+        if in_sight(x, z):
             continue
-        r = rng.uniform(0.35, 0.9)
-        c = G(x, ground_height(x, z) + r * 0.25, z)
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r, matrix=Matrix.Translation(c) @ Matrix.Diagonal((1.0, rng.uniform(0.8, 1.2), 0.55, 1)))
-    for v in bm.verts:
-        v.co += Vector((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05)))
-    new_obj("Bushes", bm, [leaves])
+        foot = G(x, ground_height(x, z) - 0.03, z)
+        size = rng.uniform(0.45, 1.0)
+        for fr in range(rng.randint(7, 11)):
+            a = fr * 2.4 + rng.uniform(-0.3, 0.3)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            side = Vector((-d.y, d.x, 0))
+            ln, rise = size * rng.uniform(0.7, 1.1), rng.uniform(0.45, 0.85)
+            for q in range(1, 10):
+                t = q / 10
+                c = foot + d * ln * t + Vector((0, 0, ln * rise * math.sin(t * 2.5)))
+                w = 0.30 * ln * math.sin(PI * min(1, t * 0.9 + 0.12)) ** 0.8
+                for s in (-1, 1):
+                    tip = c + side * s * w + d * w * 0.45 - Vector((0, 0, 0.25 * w))
+                    f = bm.faces.new([bm.verts.new(v) for v in (c - d * ln * 0.035, c + d * ln * 0.04, tip)])
+                    f.material_index = 1 if (k % 3 == 0) else 0
+    new_obj("Ferns", bm, [leaves, mat("DeadFern", (0.16, 0.10, 0.05), 0.0, 0.95)])
     bm = bmesh.new()
     for k in range(40):
         z = rng.uniform(-48, 10)
@@ -389,215 +384,76 @@ def forest():
         if o.name.startswith("Rocks"):
             for p in o.data.polygons:
                 p.use_smooth = False
+    watcher()
+    tapes(spots, random.Random(77))
     export("intro_forest")
     return spots
 
 
-TAU8 = 2 * PI / 8
+def tube_path(bm, pts, radii, segs=8):
+    prev = None
+    for i, (p, r) in enumerate(zip(pts, radii)):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        q = d.to_track_quat("Z", "Y")
+        ring = [bm.verts.new(p + q @ Vector((math.cos(k / segs * 2 * PI) * r, math.sin(k / segs * 2 * PI) * r, 0))) for k in range(segs)]
+        if prev:
+            for k in range(segs):
+                bm.faces.new((prev[k - 1], prev[k], ring[k], ring[k - 1]))
+        else:
+            bm.faces.new(ring[::-1])
+        prev = ring
+    bm.faces.new(prev)
 
 
-# ============================================================ руки
+def watcher():
+    """Высокая неподвижная фигура, 2,9 м. Расставляет её Godot (Watcher)."""
+    bm = bmesh.new()
+    V = Vector
+    tube_path(bm, [V((0, 0, 1.45)), V((0, .02, 1.7)), V((0, .03, 2.0)), V((0, 0, 2.28)), V((.01, -.03, 2.42)), V((.03, -.06, 2.52))], [.10, .085, .135, .155, .06, .045], 12)
+    tube_path(bm, [V((.03, -.05, 2.48)), V((.05, -.08, 2.56)), V((.085, -.09, 2.68)), V((.115, -.08, 2.80)), V((.13, -.07, 2.86))], [.035, .068, .085, .070, .02], 12)
+    for s in (-1, 1):
+        tube_path(bm, [V((.05 * s, 0, 1.52)), V((.11 * s, .03, .95)), V((.10 * s, -.02, .78)), V((.12 * s, 0, .05)), V((.12 * s, .10, .0))], [.085, .05, .055, .032, .03])
+        low = .12 if s > 0 else 0
+        tube_path(bm, [V((.10 * s, 0, 2.30)), V((.23 * s, 0, 2.26)), V((.31 * s, .02, 1.66)), V((.30 * s, .10, .98 - low)), V((.29 * s, .12, .84 - low))], [.06, .062, .036, .026, .034])
+        for k in range(4):
+            x = .29 * s + (k - 1.5) * .022
+            tube_path(bm, [V((x, .12, .85 - low)), V((x + (k - 1.5) * .012, .15, .68 - low)), V((x + (k - 1.5) * .006, .13, .50 - low))], [.011, .009, .003], 5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    new_obj("Watcher", bm, [mat("WatcherSkin", (.012, .011, .011), 0.0, 0.75)])
 
-SKIN = (0.62, 0.45, 0.36)
-SLEEVE = (0.10, 0.11, 0.13)
 
-
-def arms():
-    reset()
-    skin = mat("Skin", SKIN, 0.0, 0.62)
-    sleeve = mat("JacketSleeve", SLEEVE, 0.0, 0.85)
-    cuff = mat("JacketCuff", (0.07, 0.07, 0.08), 0.0, 0.9)
-
-    arm_data = bpy.data.armatures.new("Arms")
-    rig = bpy.data.objects.new("Arms", arm_data)
-    bpy.context.scene.collection.objects.link(rig)
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode="EDIT")
-    eb = arm_data.edit_bones
-    root = eb.new("Root")
-    root.head = (0, 0, 0)
-    root.tail = (0, 0.1, 0)
-    fingers = {"Index": (-0.028, 0.045, 0.026), "Middle": (-0.009, 0.05, 0.029), "Ring": (0.01, 0.046, 0.026), "Pinky": (0.028, 0.038, 0.02)}
-    for side, sgn in (("R", 1.0), ("L", -1.0)):
-        ctrl = eb.new(f"{side}_Arm")         # управляющая кость: точка хвата у ладони
-        ctrl.head = (0, 0.25, 0)
-        ctrl.tail = (0, 0.35, 0)
-        ctrl.parent = root
-        fore = eb.new(f"{side}_Fore")
-        fore.head = (0, 0.62, 0)
-        fore.tail = (0, 0.33, 0)
-        fore.parent = ctrl
-        hand = eb.new(f"{side}_Hand")
-        hand.head = (0, 0.33, 0)
-        hand.tail = (0, 0.25, 0)
-        hand.parent = fore
-        hand.use_connect = True
-        for fname, (fx, l1, l2) in fingers.items():
-            fx *= sgn
-            b1 = eb.new(f"{side}_{fname}1")
-            b1.head = (fx, 0.25, 0)
-            b1.tail = (fx, 0.25 - l1 * 0.55, 0)
-            b1.parent = hand
-            b2 = eb.new(f"{side}_{fname}2")
-            b2.head = b1.tail
-            b2.tail = (fx, 0.25 - l1 * 0.55 - l2, 0)
-            b2.parent = b1
-            b2.use_connect = True
-        t1 = eb.new(f"{side}_Thumb1")
-        t1.head = (-0.036 * sgn * -1 if False else 0.04 * sgn * -1, 0.3, -0.008)
-        t1.tail = (0.058 * sgn * -1, 0.27, -0.012)
-        t1.parent = hand
-        t2 = eb.new(f"{side}_Thumb2")
-        t2.head = t1.tail
-        t2.tail = (0.07 * sgn * -1, 0.24, -0.014)
-        t2.parent = t1
-        t2.use_connect = True
-    # Правая рука: большой палец со стороны +X (рука ладонью вниз, к камере).
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    # Меш: каждая часть целиком «прибита» к своей кости (жёсткая привязка).
-    parts = []
-
-    def part(bone, bm_fn, m):
-        bm = bmesh.new()
-        bm_fn(bm)
-        o = new_obj(bone + "_mesh", bm, [m])
-        vg = o.vertex_groups.new(name=bone)
-        vg.add([v.index for v in o.data.vertices], 1.0, "REPLACE")
-        parts.append(o)
-        return o
-
-    def tube(bm, a, b, r1, r2, segs=10):
-        a = Vector(a)
-        b = Vector(b)
-        d = b - a
-        rot = d.to_track_quat("Z", "Y")
-        m = Matrix.Translation(a) @ rot.to_matrix().to_4x4() @ Matrix.Translation((0, 0, d.length / 2))
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r1, radius2=r2, depth=d.length, matrix=m)
-
-    def ball(bm, c, r, scale=(1, 1, 1)):
-        bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r,
-                                  matrix=Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*scale, 1)))
-
-    for side, sgn in (("R", 1.0), ("L", -1.0)):
-        long_sleeve = side == "L"   # левой рукой трут объектив рукавом
-        # Рукав (на предплечье), манжета.
-        end = 0.27 if long_sleeve else 0.345
-        part(f"{side}_Fore", lambda bm, e=end: tube(bm, (0, 0.75, 0), (0, e, 0), 0.06, 0.047, 14), sleeve)
-        part(f"{side}_Fore", lambda bm, e=end: tube(bm, (0, e + 0.03, 0), (0, e - 0.005, 0), 0.051, 0.05, 14), cuff)
-        # Локоть и плечо уходят за кадр, чтобы не было видно обрезанного рукава.
-        part(f"{side}_Fore", lambda bm: (ball(bm, (0, 0.75, 0), 0.062), tube(bm, (0, 0.75, 0), (0.12 * sgn, 1.9, 0.45), 0.064, 0.075, 14)), sleeve)
-        if long_sleeve:
-            # Свисающий край рукава закрывает ладонь.
-            part(f"{side}_Hand", lambda bm: tube(bm, (0, 0.27, 0), (0, 0.215, 0.004), 0.05, 0.046, 14), sleeve)
-        # Ладонь.
-        def palm(bm):
-            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0, 0.29, 0)) @ Matrix.Diagonal((0.085, 0.085, 0.028, 1)))
-            bmesh.ops.bevel(bm, geom=list(bm.verts) + list(bm.edges), offset=0.009, segments=2, affect="EDGES")
-        part(f"{side}_Hand", palm, skin)
-        part(f"{side}_Hand", lambda bm: tube(bm, (0, 0.345, 0), (0, 0.325, 0), 0.034, 0.038, 12), skin)  # запястье
-        for fname, (fx, l1, l2) in fingers.items():
-            fx *= sgn
-            r = 0.0095 if fname != "Pinky" else 0.008
-            y0 = 0.25
-            y1 = 0.25 - l1 * 0.55
-            y2 = y1 - l2
-            part(f"{side}_{fname}1", lambda bm, a=y0, b=y1, x=fx, rr=r: (tube(bm, (x, a + 0.008, 0), (x, b, 0), rr, rr * 0.95, 8), ball(bm, (x, b, 0), rr * 0.95)), skin)
-            part(f"{side}_{fname}2", lambda bm, a=y1, b=y2, x=fx, rr=r: (tube(bm, (x, a, 0), (x, b, 0), rr * 0.95, rr * 0.85, 8), ball(bm, (x, b, 0), rr * 0.85, (1, 1.15, 0.8))), skin)
-        tx = -sgn
-        part(f"{side}_Thumb1", lambda bm, s=tx: (tube(bm, (0.03 * s, 0.305, -0.006), (0.058 * s, 0.27, -0.012), 0.012, 0.011, 8), ball(bm, (0.058 * s, 0.27, -0.012), 0.011)), skin)
-        part(f"{side}_Thumb2", lambda bm, s=tx: (tube(bm, (0.058 * s, 0.27, -0.012), (0.07 * s, 0.24, -0.014), 0.011, 0.0095, 8), ball(bm, (0.07 * s, 0.24, -0.014), 0.0095, (1, 1.1, 0.8))), skin)
-
-    bpy.ops.object.select_all(action="DESELECT")
-    for p in parts:
-        p.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.join()
-    body = bpy.context.active_object
-    body.name = "ArmsMesh"
-    body.data.name = "ArmsMesh"
-    for p in body.data.polygons:
-        p.use_smooth = True
-    mod = body.modifiers.new("Armature", "ARMATURE")
-    mod.object = rig
-    body.parent = rig
-
-    # --- Клипы. Позы: (кадр, {кость: (loc, rot_deg)}).
-    rig.animation_data_create()
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode="POSE")
-    pb = rig.pose.bones
-    for b in pb:
-        b.rotation_mode = "XYZ"
-    away = (0, 0.6, -2.5)
-
-    def finger_curl(side, deg, thumb=None):
-        out = {}
-        for fname in fingers:
-            out[f"{side}_{fname}1"] = (None, (-deg, 0, 0))
-            out[f"{side}_{fname}2"] = (None, (-deg * 1.2, 0, 0))
-        t = deg * 0.6 if thumb is None else thumb
-        out[f"{side}_Thumb1"] = (None, (0, 0, t * 0.5 * (1 if side == "R" else -1)))
-        out[f"{side}_Thumb2"] = (None, (-t * 0.8, 0, 0))
-        return out
-
-    def pose(frame, items):
-        for name, (loc, rot) in items.items():
-            b = pb[name]
-            if loc is not None:
-                b.location = Vector(loc) - Vector((0, 0.25, 0)) if name.endswith("_Arm") else Vector(loc)
-                b.keyframe_insert("location", frame=frame)
-            if rot is not None:
-                b.rotation_euler = Euler([math.radians(a) for a in rot])
-                b.keyframe_insert("rotation_euler", frame=frame)
-
-    def make_action(name, keys):
-        act = bpy.data.actions.new(name)
-        act.use_fake_user = True
-        rig.animation_data.action = act
-        for b in pb:
-            b.location = (0, 0, 0)
-            b.rotation_euler = (0, 0, 0)
-        for frame, items in keys:
-            pose(frame, items)
-        set_interp(act, "BEZIER")
-        track = rig.animation_data.nla_tracks.new()
-        track.name = name
-        track.strips.new(name, 1, act)
-        rig.animation_data.action = None
-        return act
-
-    idle = {"R_Arm": (away, (0, 0, 0)), "L_Arm": (away, (0, 0, 0))}
-    make_action("Idle", [(1, idle), (10, idle)])
-
-    # Reach: правая рука ладонью вниз тянется к объективу из глубины кадра и
-    # хватает корпус камеры (уходит за край кадра снизу слева). 2.6 с.
-    reach = [
-        (1, {"R_Arm": ((-0.45, 1.3, 0.75), (40, 0, -22)), "L_Arm": (away, (0, 0, 0)), **finger_curl("R", 12)}),
-        (22, {"R_Arm": ((-0.28, 0.9, 0.42), (36, 0, -16)), **finger_curl("R", 8)}),
-        (42, {"R_Arm": ((-0.12, 0.5, 0.16), (30, -8, -10)), **finger_curl("R", 2, thumb=-10)}),
-        (56, {"R_Arm": ((-0.06, 0.3, 0.07), (26, -12, -6)), **finger_curl("R", 18)}),
-        (66, {"R_Arm": ((-0.05, 0.2, 0.1), (24, -14, -4)), **finger_curl("R", 62)}),
-        (78, {"R_Arm": ((-0.05, 0.19, 0.11), (24, -14, -4)), **finger_curl("R", 72)}),
-    ]
-    make_action("Reach", reach)
-
-    # Wipe: левая рука, пальцы вверх, ладонь (в рукаве) к камере, два прохода
-    # по объективу слева направо и обратно. 4 с.
-    up = (-90, 0, 0)
-    wipe = [
-        (1, {"L_Arm": ((-0.7, 0.4, -0.45), (-70, 0, 25)), "R_Arm": (away, (0, 0, 0)), **finger_curl("L", 55, thumb=40)}),
-        (14, {"L_Arm": ((-0.2, 0.17, -0.01), (-88, 0, 12))}),
-        (30, {"L_Arm": ((0.17, 0.15, 0.04), (-92, -18, -8))}),
-        (46, {"L_Arm": ((-0.14, 0.15, 0.03), (-90, 16, 12))}),
-        (62, {"L_Arm": ((0.16, 0.155, 0.045), (-92, -14, -10))}),
-        (76, {"L_Arm": ((0.0, 0.17, 0.0), (-88, 6, 4))}),
-        (96, {"L_Arm": ((0.45, 0.35, -0.45), (-70, -10, -25))}),
-        (120, {"L_Arm": ((0.8, 0.5, -0.8), (-60, -10, -30))}),
-    ]
-    make_action("Wipe", wipe)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    export("intro_arms", anim_mode="ACTIONS")
+def tapes(spots, rng):
+    """Магнитная лента с кассет, намотанная между стволами вдоль тропы."""
+    bm = bmesh.new()
+    near = sorted((s for s in spots if abs(s[0] - path_x(s[1])) < 6.5 and -44 < s[1] < -9), key=lambda s: s[1])
+    for i, (x, z, _k) in enumerate(near):
+        for x2, z2, _ in near[i + 1:i + 4]:
+            ln = math.hypot(x - x2, z - z2)
+            if ln > 6.5 or rng.random() < 0.35 or (x > 0) != (x2 > 0):
+                continue
+            a, b = G(x, rng.uniform(1.5, 3.2), z), G(x2, rng.uniform(1.5, 3.2), z2)
+            sag, tw, prev = rng.uniform(.25, .9), rng.uniform(3, 9), None
+            for j in range(25):
+                t = j / 24
+                p = a.lerp(b, t) - Vector((0, 0, 4 * sag * t * (1 - t)))
+                n = Vector((math.sin(t * tw) * .3, math.sin(t * tw + 1) * .3, math.cos(t * tw))).normalized() * .011
+                cur = (bm.verts.new(p + n), bm.verts.new(p - n))
+                if prev:
+                    bm.faces.new((prev[0], prev[1], cur[1], cur[0]))
+                prev = cur
+        for k in range(rng.randint(1, 4)):             # свисающие концы
+            a = rng.uniform(0, 2 * PI)
+            p = G(x, rng.uniform(1.9, 3.4), z) + Vector((math.cos(a), math.sin(a), 0)) * .3
+            ln, prev = rng.uniform(.6, 1.7), None
+            for j in range(13):
+                t = j / 12
+                q = p + Vector((.05 * math.sin(t * 5 + a), .05 * math.cos(t * 4), -ln * t))
+                n = Vector((math.cos(t * 7 + a), math.sin(t * 7 + a), 0)) * .009
+                cur = (bm.verts.new(q + n), bm.verts.new(q - n))
+                if prev:
+                    bm.faces.new((prev[0], prev[1], cur[1], cur[0]))
+                prev = cur
+    new_obj("Tapes", bm, [mat("TapeRibbon", (.035, .022, .018), 0.3, 0.22)])
 
 
 # ============================================================ путь камеры
@@ -621,53 +477,58 @@ def camera_path():
     eye = 1.62
     floor = -30.0
     keys = [
-        # Прогулка по тропе (покачивание шагов добавляет Godot).
-        (0.0, (0.1, eye, -8.0), (2, -3, 0)),
-        (3.0, (0.35, eye, -12.2), (-4, -2, 0)),
-        (5.5, (0.15, eye, -15.6), (14, 1, 1)),      # слева что-то хрустнуло — оглядываемся
-        (7.0, (0.05, eye, -17.6), (22, 2, 1)),
-        (8.6, (0.0, eye, -19.8), (-2, -3, 0)),
-        (11.2, (0.0, eye, -23.6), (0, -6, 0)),
-        (13.0, (0.0, eye - 0.02, -26.3), (0, -8, 0)),
-        (13.6, (0.0, eye - 0.03, -26.6), (0, -12, 0)),   # гул — останавливаемся
-        (14.6, (0.0, eye - 0.12, -26.9), (-3, -52, -2)),  # смотрим под ноги: трещины
-        (15.8, (0.05, eye - 0.25, -27.0), (4, -64, 3)),
+        # Прогулка: взгляд под ноги (видно тело), треск слева, силуэт.
+        (0.0, (0.1, eye, -8.0), (2, -4, 0)),
+        (2.2, (0.25, eye, -10.9), (-3, -6, 0)),
+        (3.2, (0.32, eye, -12.2), (-2, -57, 1)),
+        (4.1, (0.28, eye, -13.4), (0, -56, 0)),
+        (5.0, (0.2, eye, -14.7), (3, -4, 0)),
+        (5.7, (0.1, eye, -15.8), (44, 1, 2)),
+        (6.4, (0.05, eye, -16.4), (49, 1, 1)),
+        (7.7, (0.02, eye, -16.7), (48, 2, 1)),
+        (8.3, (0.0, eye, -17.2), (30, 0, 0)),
+        (9.0, (0.0, eye, -18.4), (-12, -4, -1)),      # быстрее, озирается
+        (9.8, (0.0, eye, -20.2), (6, -5, 0)),
+        (11.0, (0.0, eye, -22.8), (0, -3, 0)),
+        (11.9, (0.0, eye, -24.3), (0, -1, 0)),        # впереди кто-то стоит
+        (13.3, (0.0, eye, -24.7), (0, 0, 0)),
+        (14.4, (0.0, eye + 0.01, -24.2), (0, 2, 0)),  # пятится
+        (14.9, (0.0, eye - 0.02, -24.1), (-2, -30, -1)),
+        (15.4, (0.0, eye - 0.04, -24.1), (-2, -60, 0)),   # под ногами
+        (15.95, (0.0, eye - 0.42, -24.1), (0, -64, 0)),   # земля засасывает
     ]
-    # Падение (с 16.0 по 18.4 с): свободное падение до пола подвала, камера
-    # выскальзывает из рук и кувыркается.
+    # Земля перестаёт держать: 16.0–18.4 с, свободное падение до пола подвала.
     t0, t1 = 16.0, 18.4
-    y0 = eye - 0.3
+    y0 = eye - 0.42
     y_end = floor + 0.11
-    g = 2 * (y0 - y_end) / ((t1 - t0) ** 2)
-    steps = 24
-    for i in range(1, steps + 1):
-        t = t0 + (t1 - t0) * i / steps
-        tt = t - t0
-        y = y0 - 0.5 * g * tt * tt
-        k = i / steps
-        yaw = 4 + 160 * k * k + 18 * math.sin(k * 7)
-        pitch = -64 + 150 * k + 25 * math.sin(k * 5)
-        roll = 3 + 260 * k * k
-        x = 0.05 + 0.35 * math.sin(k * 3.1)
-        z = -27.0 - 0.6 * k
-        keys.append((t, (x, y, z), (yaw, pitch, roll)))
-    # Удар и отскок, камера ложится на бок.
+    zf = (-24.1, -27.75)
+    for i in range(1, 25):
+        k = i / 24
+        t = t0 + (t1 - t0) * k
+        y = y0 - (y0 - y_end) * (0.10 * k + 0.90 * k * k)
+        up = min(1, max(0, (k - 0.24) / 0.22))
+        up = up * up * (3 - 2 * up)                   # вниз на ноги -> вверх на лес
+        end = max(0, (k - 0.66) / 0.34)
+        pitch = -66 + 4 * math.sin(k * 40) + up * 128 - 130 * end * end
+        yaw = 10 * math.sin(k * 6) + 170 * end
+        roll = 14 * math.sin(k * 9) + 342 * end * end
+        keys.append((t, (0.30 * k, y, zf[0] + (zf[1] - zf[0]) * k), (yaw, pitch, roll)))
+    # Удар, отскок. Камера лежит с наклоном и смотрит на упавшего человека.
     keys += [
-        (18.55, (0.32, floor + 0.32, -27.75), (175, 70, 240)),
-        (18.8, (0.45, floor + 0.13, -27.9), (172, 8, 268)),
-        (19.05, (0.5, floor + 0.1, -27.95), (170, -4, 278)),
-        (25.0, (0.5, floor + 0.1, -27.95), (170, -4, 278)),
-        # Её поднимают: рука схватила в 27.4 с, подъём к глазам, выравнивание.
-        (27.4, (0.5, floor + 0.1, -27.95), (170, -3, 278)),
-        (27.9, (0.48, floor + 0.35, -27.92), (168, -10, 240)),
-        (28.8, (0.42, floor + 1.0, -27.8), (166, -12, 150)),
-        (29.8, (0.38, floor + 1.48, -27.7), (164, -6, 30)),
-        (30.4, (0.36, floor + 1.55, -27.68), (163, -4, 4)),
-        # Протирают объектив (рука в кадре), лёгкая тряска — в Godot.
-        (34.4, (0.36, floor + 1.55, -27.68), (164, -3, 1)),
-        # Чистый кадр: медленно поворачиваемся к коридору первой комнаты.
-        (36.4, (0.34, floor + 1.58, -27.6), (178, -2, 0)),
-        (38.0, (0.32, floor + 1.6, -27.5), (180, -1, 0)),
+        (18.55, (0.38, floor + 0.30, -27.85), (176, 24, 330)),
+        (18.8, (0.46, floor + 0.12, -27.92), (172, 2, 352)),
+        (19.05, (0.5, floor + 0.10, -27.95), (170, 5, 345)),
+        (22.6, (0.5, floor + 0.10, -27.95), (170, 5, 345)),
+        # Одно слитное движение: подхватили, выровняли, поднесли к глазам.
+        (23.3, (0.49, floor + 0.17, -27.94), (170, 3, 349)),
+        (24.3, (0.46, floor + 0.62, -27.88), (171, -8, 357)),
+        (25.3, (0.42, floor + 1.20, -27.80), (173, -10, 361)),
+        (26.3, (0.38, floor + 1.55, -27.71), (175, -5, 361)),
+        (27.1, (0.36, floor + 1.60, -27.66), (176, -2, 360)),
+        # Осматривается: влево, потом на дверь.
+        (28.3, (0.34, floor + 1.60, -27.62), (158, -3, 359)),
+        (29.7, (0.33, floor + 1.60, -27.56), (178, -1, 360)),
+        (31.4, (0.32, floor + 1.60, -27.50), (180, -1, 360)),
     ]
     for t, (x, y, z), (yaw, pitch, roll) in keys:
         f = 1 + round(t * FPS)
@@ -692,7 +553,7 @@ def camera_path():
             # Без перелётов у спокойных участков.
             kp.handle_left_type = kp.handle_left_type
     bpy.context.scene.frame_start = 1
-    bpy.context.scene.frame_end = 1 + 38 * FPS
+    bpy.context.scene.frame_end = 1 + round(31.4 * FPS)
     track = rig.animation_data.nla_tracks.new()
     track.name = "Intro"
     track.strips.new("Intro", 1, act)
@@ -701,9 +562,8 @@ def camera_path():
 
 
 if __name__ == "__main__":
+    SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "intro_source")
     forest()
-    bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/intro_forest_source.blend")
-    arms()
-    bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/intro_arms_source.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "intro_forest_source.blend"), compress=True)
     camera_path()
-    bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/intro_camera_source.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "intro_camera_source.blend"), compress=True)

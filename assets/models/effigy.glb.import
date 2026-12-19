@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cugc2ei3u7vwx"
-path="res://.godot/imported/intro_arms.glb-f980628b0adb6c583bc83227d2422628.scn"
+uid="uid://cs6xhex4xpdi4"
+path="res://.godot/imported/effigy.glb-8f7258870d06c5b10e48592fccd837b5.scn"
 
 [deps]
 
-source_file="res://assets/intro/intro_arms.glb"
-dest_files=["res://.godot/imported/intro_arms.glb-f980628b0adb6c583bc83227d2422628.scn"]
+source_file="res://assets/models/effigy.glb"
+dest_files=["res://.godot/imported/effigy.glb-8f7258870d06c5b10e48592fccd837b5.scn"]
 
 [params]
 

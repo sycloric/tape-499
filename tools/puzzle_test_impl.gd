@@ -5,7 +5,7 @@ extends Node
 ##   PZ_MODE=shots PZ_OUT=/tmp/pz godot --path . -s tools/puzzle_test.gd (скриншоты миниигр)
 ##   PZ_MODE=world PZ_OUT=/tmp/pz godot --path . -s tools/puzzle_test.gd (скриншоты в игре)
 
-var out := "/tmp/pz"
+var out := "user://pz"
 var fails := 0
 
 
@@ -135,7 +135,7 @@ func _solve(o: PuzzleOverlay) -> bool:
 			await get_tree().process_frame
 			tries += 1
 			for x in pl._beats:
-				if absf(x - PzPulse.WIN_X) < 6.0:
+				if absf(x - PzPulse.WIN_X) <= PzPulse.WIN_W * 0.5:
 					pl._hit()
 					break
 	elif o is PzDosage:

@@ -30,7 +30,7 @@ signal invited(rid: int, room_name: String, from_nick: String)
 signal admin_command(cmd: String, args: Dictionary, from_id: int)
 
 const PROTOCOL := 4                 ## Меняй, когда меняются сетевые сообщения.
-const BUILD := "2026-12-19-coop2"   ## Сборки с разным BUILD не пускают друг друга.
+const BUILD := "499-0.4"   ## Сборки с разным BUILD не пускают друг друга.
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 4              ## В одной комнате.
 const MAX_ON_SERVER := 24           ## Всего на сервере.

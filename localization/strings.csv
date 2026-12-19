@@ -193,7 +193,7 @@ END_TITLE,500 DOORS,500 ДВЕРЕЙ
 END_SUB,You found the way out.,Ты нашёл выход.
 END_TIME_FMT,Time: %d h %02d min,Время: %d ч %02d мин
 END_DEATHS_FMT,Deaths: %d,Смертей: %d
-CREDITS_MUSIC,Music: the author's tracks (Gemini) and ElevenLabs,Музыка: треки автора (Gemini) и ElevenLabs
+CREDITS_MUSIC,Music: the author's tracks and ElevenLabs,Музыка: треки автора и ElevenLabs
 MONSTER_MANNEQUIN,MANNEQUIN,МАНЕКЕН
 MONSTER_TENANT,TENANT,ЖИЛЕЦ
 MONSTER_PUPPETEER,PUPPETEER,КУКОЛЬНИК

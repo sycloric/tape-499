@@ -30,7 +30,7 @@ func _ready() -> void:
 	_def = PuzzleCatalog.STATIONS[type]
 	var path := "res://assets/models/%s.glb" % _def["model"]
 	if ResourceLoader.exists(path):
-		_model = (load(path) as PackedScene).instantiate()
+		_model = Models.make(path.get_file().get_basename())
 		add_child(_model)
 	var box: Array = _def["box"]
 	var body := StaticBody3D.new()
