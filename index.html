@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Плёнка 499 — хоррор от первого лица</title>
+<meta name="description" content="Хоррор от первого лица: 500 дверей, 5 зон и монстры со своими правилами. Бета для Windows, онлайн до 4 игроков.">
+<meta name="theme-color" content="#54451d">
+<meta property="og:title" content="Плёнка 499">
+<meta property="og:description" content="500 дверей, один выход. Бета хоррора для Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sycloric.github.io/tape-499/">
+<meta property="og:image" content="https://sycloric.github.io/tape-499/img/doors.jpg">
+<link rel="icon" href="img/icon_256.png">
+<link rel="preload" href="fonts/Oswald-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main>
+  <section class="zone offices">
+    <div class="wrap hero">
+      <div class="pitch">
+        <h1><img src="img/logo_ru.svg" width="701" height="169" alt="Плёнка 499"></h1>
+        <p class="lead">500 дверей, один выход. Иди из комнаты в комнату, решай головоломки и прячься в шкаф, когда замигает свет.</p>
+        <a class="plate" href="https://github.com/sycloric/tape-499/releases/download/v0.1/liminal-windows.zip">Скачать для Windows</a>
+        <p class="fine">Бета 0.1, архив 159 МБ. Одному или онлайн до 4 игроков.</p>
+      </div>
+
+      <div class="choice">
+        <p class="note" id="clue">Сумма её цифр — 8</p>
+        <div class="tape" id="tape">
+          <img src="img/doors.jpg" width="960" height="570" alt="Кадр из игры: тёмная комната с жёлтыми обоями и три двери с номерами 844, 440 и 183">
+          <button class="door" style="left:3.4%;width:14.2%" data-door="844" aria-label="Открыть дверь 844" aria-describedby="clue"></button>
+          <button class="door" style="left:42.8%;width:14.4%" data-door="440" aria-label="Открыть дверь 440" aria-describedby="clue"></button>
+          <button class="door" style="left:82.3%;width:14.2%" data-door="183" aria-label="Открыть дверь 183" aria-describedby="clue"></button>
+          <div class="osd" id="osd" hidden></div>
+        </div>
+        <p class="fine" id="status" role="status">Настоящая дверь одна. Выбери её по записке.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone storage">
+    <div class="wrap">
+      <p class="sign"><b>100</b> Серый склад</p>
+      <h2>Каждая комната чего-то хочет</h2>
+      <div class="frames">
+        <figure class="big">
+          <img src="img/monster-door.jpg" width="960" height="720" loading="lazy" alt="Тёмный зал, луч фонарика освещает дверь, за которой кто-то стоит">
+          <figcaption>Собери код по стикерам на стенах. И посмотри, кто стоит в дверях.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/lever.jpg" width="472" height="352" loading="lazy" alt="Рычаг на стене с жёлтыми обоями">
+          <figcaption>Дверь за решёткой открывает рычаг. Его ещё надо найти.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/lockpick.jpg" width="472" height="352" loading="lazy" alt="Мини-игра со взломом замка: три штифта и шкала напряжения">
+          <figcaption>Нет ключа? Вскрой замок отмычкой, пока она не сломалась.</figcaption>
+        </figure>
+      </div>
+      <p class="after">Игра сохраняется сама каждые 10 дверей и в каждом магазине. Магазин стоит на каждой 25-й двери, купить в нём можно только одну вещь.</p>
+    </div>
+  </section>
+
+  <section class="zone hotel">
+    <div class="wrap">
+      <p class="sign"><b>200</b> Старый отель</p>
+      <h2>У каждого монстра свои правила</h2>
+      <ul class="monsters">
+        <li><img src="img/draft.png" width="384" height="384" loading="lazy" alt=""><h3>Сквозняк</h3><p>Мигает свет и нарастает гул? Сразу в шкаф.</p></li>
+        <li><img src="img/echo.png" width="384" height="384" loading="lazy" alt=""><h3>Эхо</h3><p>Пролетает, возвращается и летит снова. Сиди в шкафу до тишины.</p></li>
+        <li><img src="img/rage.png" width="384" height="384" loading="lazy" alt=""><h3>Ярость</h3><p>Ранит, пока ты на неё смотришь. Отвернись или спрячься.</p></li>
+        <li><img src="img/mannequin.png" width="384" height="384" loading="lazy" alt=""><h3>Манекен</h3><p>Двигается, когда его не видят. Свети на него и пяться к выходу.</p></li>
+        <li><img src="img/tenant.png" width="384" height="384" loading="lazy" alt=""><h3>Жилец</h3><p>Живёт в одном из шкафов. Слышишь стук и дыхание? Выбери другой.</p></li>
+        <li><img src="img/puppeteer.png" width="384" height="384" loading="lazy" alt=""><h3>Кукольник</h3><p>Нити дрожат, свет краснеет. Замри и не шагай.</p></li>
+      </ul>
+      <p class="after">Есть и другие, в том числе два босса. С ними познакомишься сам.</p>
+    </div>
+  </section>
+
+  <section class="zone ward">
+    <div class="wrap split">
+      <div>
+        <p class="sign"><b>300</b> Больничное крыло</p>
+        <h2>Вчетвером не так страшно</h2>
+        <p>Комнату создаёт один из игроков у себя на компьютере, остальные подключаются через бесплатную программу Radmin VPN. Сборка игры у всех должна быть одинаковой.</p>
+      </div>
+      <ol class="steps">
+        <li>Поставьте <a href="https://www.radmin-vpn.com/ru/">Radmin VPN</a> и зайдите в одну сеть.</li>
+        <li>Хост открывает «Онлайн», вводит ник и нажимает «Создать комнату».</li>
+        <li>Хост отправляет друзьям адрес из лобби. Он начинается на 26.</li>
+        <li>Друзья вводят адрес и порт в «Онлайн» и нажимают «Подключиться».</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="zone deep" id="download">
+    <div class="wrap split">
+      <div>
+        <p class="sign"><b>400</b> Глубина</p>
+        <h2>Забирай плёнку</h2>
+        <a class="plate" href="https://github.com/sycloric/tape-499/releases/download/v0.1/liminal-windows.zip">Скачать для Windows</a>
+        <p class="fine">Бета 0.1, архив 159 МБ. Версия для Linux появится позже.</p>
+      </div>
+      <div class="howto">
+        <p>Распакуй архив и запусти <b>Liminal.exe</b>. Нужна видеокарта с Vulkan. Если его нет, игра сама перейдёт на OpenGL.</p>
+        <p>У беты нет цифровой подписи, поэтому Windows может показать предупреждение. Чтобы запустить игру, нажми «Подробнее», затем «Выполнить в любом случае».</p>
+        <p>В игре есть мигающий свет и помехи на экране. Их можно смягчить: «Настройки», вкладка «Игра».</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© RINOX STUDIO</span>
+    <a href="https://github.com/sycloric/tape-499">Исходный код</a>
+    <a href="https://github.com/sycloric/tape-499/releases">Все версии</a>
+    <a href="https://github.com/sycloric/tape-499/blob/main/CREDITS.md">Авторы звуков и шрифтов</a>
+  </div>
+</footer>
+
+<script src="doors.js"></script>
+</body>
+</html>
